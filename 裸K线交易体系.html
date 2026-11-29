@@ -1,0 +1,1000 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>裸K线交易体系</title>
+<style>
+:root{
+  --bg:#f7f6f3; --surface:#ffffff; --surface-2:#f0eee9; --text:#1f1f1c; --muted:#6b6a64; --line:#e2dfd8;
+  --accent:#b4441f; --accent-soft:#f6e3da; --up:#d0352b; --down:#1f8a4c; --info:#2c5d8f; --info-soft:#e2ebf5;
+  --warn:#9a6a00; --warn-soft:#fbf0d4; --grid:#e9e6df;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161614; --surface:#1f1f1c; --surface-2:#292925; --text:#ecebe6; --muted:#a09f98; --line:#36352f;
+    --accent:#e8774f; --accent-soft:#3a251c; --up:#ef6a5e; --down:#4fbf7d; --info:#7fb0e0; --info-soft:#1d2a38;
+    --warn:#e0b44a; --warn-soft:#342a14; --grid:#2b2a26;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161614; --surface:#1f1f1c; --surface-2:#292925; --text:#ecebe6; --muted:#a09f98; --line:#36352f;
+  --accent:#e8774f; --accent-soft:#3a251c; --up:#ef6a5e; --down:#4fbf7d; --info:#7fb0e0; --info-soft:#1d2a38;
+  --warn:#e0b44a; --warn-soft:#342a14; --grid:#2b2a26;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15.5px/1.75 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:600}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.25;margin:8px 0 12px}
+.lede{font-size:17px;color:var(--muted);max-width:780px;margin:0}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.layout{display:grid;grid-template-columns:210px 1fr;gap:40px;padding:32px 0 80px}
+.layout>*{min-width:0}
+nav.toc{position:sticky;top:16px;align-self:start;font-size:13.5px;max-height:calc(100vh - 32px);overflow:auto}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:3px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--text);border-left-color:var(--accent)}
+main section{margin-bottom:60px;scroll-margin-top:16px}
+h2{font-size:24px;margin:0 0 6px}
+h2 .no{color:var(--accent);margin-right:8px;font-variant-numeric:tabular-nums}
+.sec-sub{color:var(--muted);margin:0 0 20px;font-size:14.5px}
+h3{font-size:18px;margin:30px 0 10px}
+h4{font-size:15.5px;margin:18px 0 6px}
+p{margin:8px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid2>.card,.grid3>.card{margin:0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:4px;margin-right:6px;vertical-align:2px}
+.t-a{background:var(--accent-soft);color:var(--accent)}
+.t-i{background:var(--info-soft);color:var(--info)}
+.t-w{background:var(--warn-soft);color:var(--warn)}
+.note{border-left:3px solid var(--info);background:var(--info-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+.warn{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+.key{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--surface-2);white-space:nowrap}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:12px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:3px 0}
+code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.9em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.formula{font-family:ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:10px 14px;border-radius:6px;font-size:13.5px;overflow-x:auto;white-space:pre;margin:10px 0}
+.svgbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0;overflow-x:auto}
+.svgbox svg{display:block;min-width:560px}
+.cap{font-size:13px;color:var(--muted);margin-top:6px}
+svg text{fill:var(--text);font-family:inherit}
+svg .m{fill:var(--muted)}
+.setup{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin:16px 0;overflow:hidden}
+.setup-h{padding:12px 18px;background:var(--surface-2);display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.setup-h b{font-size:16px}
+.setup-h span{font-size:12.5px;color:var(--muted)}
+.setup-b{padding:6px 18px 14px}
+.setup-b dl{display:grid;grid-template-columns:84px 1fr;gap:4px 12px;margin:8px 0}
+.setup-b dt{color:var(--muted);font-size:13.5px}
+.setup-b dd{margin:0;font-size:14.5px}
+.check li{list-style:none;margin-left:-20px}
+.check li::before{content:"☐ ";color:var(--accent)}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr;gap:8px}
+  nav.toc{position:static;max-height:none}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:4px}
+  nav.toc a{border-left:none;background:var(--surface-2);border-radius:6px;padding:3px 9px;font-size:13px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .setup-b dl{grid-template-columns:1fr}
+  .setup-b dt{margin-top:6px}
+}
+@media print{nav.toc{display:none}.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">系统学习手册 · 中国国内期货</div>
+    <h1>裸K线交易体系：从读懂一根K线到形成可执行的交易系统</h1>
+    <p class="lede">裸K线（Price Action，价格行为）指不依赖指标、只用 K 线、结构和关键价位来做决策。本手册按「理念 → 读图 → 结构 → 形态 → 入场 → 风控 → 管理 → 国内期货特殊规则 → 训练方法」的顺序组织，每个形态都给出成立条件、入场、止损、目标和失效判据，并附带一条 16 周的学习路线。</p>
+    <div class="meta-row">
+      <span class="chip">适用：国内商品期货 / 股指期货</span>
+      <span class="chip">周期：5 分钟 ~ 日线</span>
+      <span class="chip">主要参考：Al Brooks、Bob Volman、Steve Nison、Wyckoff</span>
+      <span class="chip"><span class="tag t-a">核心</span>必须掌握</span>
+      <span class="chip"><span class="tag t-i">进阶</span>熟练后再看</span>
+      <span class="chip"><span class="tag t-w">注意</span>常见坑</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#c1">1 理念与边界</a></li>
+    <li><a href="#c2">2 图表设置（国内期货）</a></li>
+    <li><a href="#c3">3 单根K线</a></li>
+    <li><a href="#c4">4 K线组合</a></li>
+    <li><a href="#c5">5 市场结构</a></li>
+    <li><a href="#c6">6 关键价位</a></li>
+    <li><a href="#c7">7 趋势的读法</a></li>
+    <li><a href="#c8">8 交易区间</a></li>
+    <li><a href="#c9">9 突破与假突破</a></li>
+    <li><a href="#c10">10 反转形态</a></li>
+    <li><a href="#c11">11 八大入场形态</a></li>
+    <li><a href="#c12">12 多周期分析</a></li>
+    <li><a href="#c13">13 日内专题</a></li>
+    <li><a href="#c14">14 止损·止盈·仓位</a></li>
+    <li><a href="#c15">15 持仓管理</a></li>
+    <li><a href="#c16">16 国内期货特殊规则</a></li>
+    <li><a href="#c17">17 品种性格</a></li>
+    <li><a href="#c18">18 量与持仓量</a></li>
+    <li><a href="#c19">19 交易计划与复盘</a></li>
+    <li><a href="#c20">20 心态与纪律</a></li>
+    <li><a href="#c21">21 常见误区</a></li>
+    <li><a href="#c22">22 16 周学习路线</a></li>
+    <li><a href="#c23">23 书单与工具</a></li>
+    <li><a href="#c24">24 速查清单</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- 1 -->
+<section id="c1">
+  <h2><span class="no">01</span>理念与边界</h2>
+  <p class="sec-sub">先弄清裸K线能做什么、不能做什么，再谈技术。</p>
+  <div class="grid2">
+    <div class="card">
+      <span class="tag t-a">核心</span><b>裸K线的三个基本假设</b>
+      <ol>
+        <li><b>价格包含已知信息。</b>K线是多空双方实际成交的结果，比指标领先，因为指标是价格的二次加工。</li>
+        <li><b>市场在「趋势」与「区间」之间轮换。</b>任何时刻都要先判断当前处于哪一种状态，因为两种状态的打法相反。</li>
+        <li><b>结果是概率，不是确定性。</b>一个好形态的胜率大约在 40%–65% 之间，盈利来自「胜率 × 盈亏比」的正期望，而不是每一笔都对。</li>
+      </ol>
+    </div>
+    <div class="card">
+      <span class="tag t-w">注意</span><b>边界：它解决不了的问题</b>
+      <ul>
+        <li>预测不了涨跌停、政策、外盘突发事件带来的跳空。只能靠仓位和止损兜底。</li>
+        <li>不能脱离品种特性。黑色系、农产品、贵金属、股指的「K线性格」差别很大（见第 17 节）。</li>
+        <li>主观成分大。同一张图，不同人会读出不同结论，所以必须<b>把规则写下来</b>，并用大量样本训练。</li>
+        <li>不是「零指标」的教条。很多职业交易者会保留一条 20 均线（EMA20）作为参照，本手册也会用到它。</li>
+      </ul>
+    </div>
+  </div>
+  <div class="key"><b>一句话总纲：</b>先判断背景（趋势还是区间、处在哪个位置），再等待信号（K线在关键位置给出的拒绝或接受），然后只在盈亏比合理的地方下单，止损放在「如果走到那里就证明我错了」的位置。</div>
+  <h3>两大流派</h3>
+  <div class="tbl"><table>
+    <tr><th>流派</th><th>代表</th><th>特点</th><th>适合谁</th></tr>
+    <tr><td>西方价格行为</td><td>Al Brooks、Bob Volman、Lance Beggs</td><td>逐根 K 线解读，强调背景、二次进场、趋势与区间概率，体系最完整</td><td><b>首选主线</b>，日内与波段都适用</td></tr>
+    <tr><td>日本蜡烛图</td><td>Steve Nison</td><td>单根和组合形态的命名与心理含义，比如锤子线、吞没、十字星</td><td>用来认识 K 线「词汇」，不能单独当系统用</td></tr>
+    <tr><td>威科夫 / 量价</td><td>Richard Wyckoff、VSA</td><td>吸筹和派发的阶段、Spring/UTAD、努力与结果</td><td>进阶，用来理解区间和反转</td></tr>
+    <tr><td>经典形态</td><td>Edwards & Magee、墨菲</td><td>头肩、双顶、三角形、旗形，以及测量目标</td><td>波段与日线交易者</td></tr>
+  </table></div>
+</section>
+
+<!-- 2 -->
+<section id="c2">
+  <h2><span class="no">02</span>图表设置（国内期货专属）</h2>
+  <p class="sec-sub">国内期货有夜盘、小节休息、主力换月和涨跌停，图表设置不对，K线读出来就是错的。</p>
+
+  <h3>2.1 用哪种合约画图</h3>
+  <div class="tbl"><table>
+    <tr><th>图表类型</th><th>优点</th><th>缺点</th><th>用途</th></tr>
+    <tr><td><b>具体合约</b>（如 RB2605）</td><td>价格真实，可以直接下单</td><td>上市初期和临近交割时流动性差，K线失真</td><td><b>下单与日内分析必须用这个</b></td></tr>
+    <tr><td>主力连续（如 RB888 / RB主连）</td><td>历史长，方便看大结构</td><td>换月时会出现<b>假跳空</b>，由新旧合约价差造成</td><td>看周线、月线和长期结构，换月处的缺口不能当真缺口</td></tr>
+    <tr><td>品种指数（如 RB000 / 加权）</td><td>持仓加权，走势平滑，没有换月缺口</td><td>不是可交易价格，点位和合约不一致</td><td>判断大级别趋势与关键结构</td></tr>
+  </table></div>
+  <div class="warn"><span class="tag t-w">注意</span>主力换月日附近，主连图上会出现一个「缺口」。这个缺口是新旧合约之间的价差，不是市场真实的跳空，不要拿它做「回补缺口」的交易。可以对照指数图或具体合约图来识别。</div>
+
+  <h3>2.2 交易时段与K线归属</h3>
+  <div class="tbl"><table>
+    <tr><th>品种类别</th><th>日盘</th><th>夜盘</th></tr>
+    <tr><td>大部分商品期货</td><td>09:00–10:15，10:30–11:30，13:30–15:00</td><td>21:00–23:00（黑色、能化、农产品等）</td></tr>
+    <tr><td>有色金属（铜铝锌铅镍锡等）</td><td>同上</td><td>21:00–次日 01:00</td></tr>
+    <tr><td>黄金、白银、原油</td><td>同上</td><td>21:00–次日 02:30</td></tr>
+    <tr><td>股指期货 IF/IH/IC/IM</td><td>09:30–11:30，13:00–15:00</td><td>无</td></tr>
+  </table></div>
+  <ul>
+    <li><b>日K线 = 前一晚夜盘 + 当天日盘。</b>例如周一的日K线包含上周五夜盘。所以「今天开盘价」实际上是夜盘 21:00 的开盘价。</li>
+    <li><b>集合竞价：</b>有夜盘的品种在 20:55–21:00 集合竞价，日盘不再竞价；没有夜盘的品种在 08:55–09:00 竞价。开盘第一根 K 线常带跳空，要单独看待。</li>
+    <li><b>10:15–10:30 小节休息</b>只针对商品期货。休息前后常出现小缺口，休息前 5 分钟容易有平仓波动。</li>
+    <li>交易时间可能调整，以交易所最新公告为准。</li>
+  </ul>
+
+  <h3>2.3 周期组合建议</h3>
+  <div class="tbl"><table>
+    <tr><th>交易风格</th><th>大周期（定方向）</th><th>中周期（找结构）</th><th>小周期（找入场）</th><th>预期持仓</th></tr>
+    <tr><td>日内短线</td><td>60 分钟 / 日线</td><td>15 分钟</td><td>5 分钟（或 3 分钟）</td><td>几十分钟到半天</td></tr>
+    <tr><td>日内波段</td><td>日线</td><td>60 分钟</td><td>15 分钟</td><td>半天到 2 天</td></tr>
+    <tr><td>波段</td><td>周线</td><td>日线</td><td>60 分钟</td><td>数天到数周</td></tr>
+    <tr><td>中长线</td><td>月线</td><td>周线</td><td>日线</td><td>数周到数月</td></tr>
+  </table></div>
+  <p>周期之间保持 <b>4–6 倍</b> 关系。新手建议从 <b>15 分钟 + 60 分钟 + 日线</b> 开始。5 分钟噪音太大，对读图要求很高，等读图熟练后再下沉。</p>
+
+  <h3>2.4 图表的「干净」设置</h3>
+  <ul class="check">
+    <li>K 线用实心红涨绿跌（国内习惯），实体与影线清晰可辨</li>
+    <li>只保留：EMA20（可选）、前一日高、低、收（自动画线）、夜盘高低点</li>
+    <li>关闭 MACD、KDJ 等副图指标；成交量和持仓量可以保留，但放在下方小窗口</li>
+    <li>纵轴用普通刻度，不用对数刻度，因为期货价格区间相对稳定</li>
+    <li>屏幕上显示 80–150 根 K 线，既能看清结构，又能看清单根 K 线</li>
+  </ul>
+</section>
+
+<!-- 3 -->
+<section id="c3">
+  <h2><span class="no">03</span>单根K线：读懂每一根在「说什么」</h2>
+  <p class="sec-sub">单根 K 线是裸K线的最小单位。判断它要看四个维度：实体大小、影线长短、收盘位置、相对前一根的大小。</p>
+
+  <div class="svgbox">
+  <svg viewBox="0 0 900 260" width="100%" role="img" aria-label="K线结构与收盘位置示意">
+    <g stroke="var(--muted)" stroke-width="1"><line x1="80" y1="30" x2="80" y2="230"/></g>
+    <rect x="60" y="80" width="40" height="100" fill="var(--up)"/>
+    <line x1="80" y1="30" x2="80" y2="80" stroke="var(--up)" stroke-width="2"/>
+    <line x1="80" y1="180" x2="80" y2="230" stroke="var(--up)" stroke-width="2"/>
+    <g font-size="12">
+      <text x="110" y="34">最高价</text><text x="110" y="84">收盘价（阳线）</text>
+      <text x="110" y="184">开盘价</text><text x="110" y="234">最低价</text>
+      <text x="110" y="58" class="m">上影线：上方被拒绝</text><text x="110" y="134" class="m">实体：力量与共识</text>
+      <text x="110" y="210" class="m">下影线：下方被拒绝</text>
+    </g>
+    <!-- closing position -->
+    <g font-size="12">
+      <text x="380" y="20" font-weight="600">收盘位置决定 K 线强弱</text>
+      <line x1="400" y1="50" x2="400" y2="200" stroke="var(--up)" stroke-width="2"/><rect x="388" y="60" width="24" height="120" fill="var(--up)"/>
+      <text x="370" y="225">强趋势阳线</text><text x="370" y="242" class="m">收在最高 1/4</text>
+      <line x1="500" y1="50" x2="500" y2="200" stroke="var(--up)" stroke-width="2"/><rect x="488" y="110" width="24" height="70" fill="var(--up)"/>
+      <text x="470" y="225">弱阳线</text><text x="470" y="242" class="m">长上影，收在中部</text>
+      <line x1="600" y1="50" x2="600" y2="200" stroke="var(--muted)" stroke-width="2"/><rect x="588" y="122" width="24" height="5" fill="var(--muted)"/>
+      <text x="580" y="225">十字星</text><text x="580" y="242" class="m">多空平衡</text>
+      <line x1="700" y1="50" x2="700" y2="200" stroke="var(--up)" stroke-width="2"/><rect x="688" y="62" width="24" height="26" fill="var(--up)"/>
+      <text x="670" y="225">锤子线</text><text x="670" y="242" class="m">长下影，下方被拒</text>
+      <line x1="800" y1="50" x2="800" y2="200" stroke="var(--down)" stroke-width="2"/><rect x="788" y="165" width="24" height="25" fill="var(--down)"/>
+      <text x="770" y="225">射击之星</text><text x="770" y="242" class="m">长上影，上方被拒</text>
+    </g>
+  </svg>
+  </div>
+
+  <h3>3.1 K线分类与含义</h3>
+  <div class="tbl"><table>
+    <tr><th>类型</th><th>识别标准</th><th>含义</th><th>交易提示</th></tr>
+    <tr><td><b>趋势K线</b>（大实体）</td><td>实体 ≥ 整根长度的 60%，影线短，收盘接近极端价</td><td>一方完全主导</td><td>顺着它的方向，是入场和加仓的依据；如果出现在长趋势末端，警惕「高潮」</td></tr>
+    <tr><td><b>震荡K线</b>（小实体、长影线）</td><td>实体 &lt; 30%，上下影线都长</td><td>分歧、犹豫</td><td>出现在区间中部时不交易；出现在关键位时，等下一根确认</td></tr>
+    <tr><td><b>Pin Bar</b>（长影线拒绝）</td><td>一侧影线 ≥ 整根的 2/3，实体在另一端</td><td>影线方向的价格被强力拒绝</td><td><b>只在关键位置有效</b>；在区间中部出现基本没有意义</td></tr>
+    <tr><td><b>十字星</b></td><td>开盘与收盘几乎相等</td><td>平衡</td><td>趋势中常表示短暂停顿，不一定是反转；连续 3 根以上十字星，说明进入窄幅震荡</td></tr>
+    <tr><td><b>外包线</b>（Outside Bar）</td><td>高点高于前一根、低点低于前一根</td><td>双方都试探过并被拒绝，波动扩大</td><td>看收盘方向：收在极端价附近是强信号，收在中部则代表区间</td></tr>
+    <tr><td><b>内包线</b>（Inside Bar）</td><td>高低点都在前一根范围之内</td><td>收缩、蓄势</td><td>在趋势中是顺势突破的入场点；在区间中意义不大；连续内包线说明波动压缩、突破临近</td></tr>
+    <tr><td><b>光头光脚</b>（Marubozu）</td><td>几乎没有影线</td><td>极强</td><td>出现在突破时是强信号；收在涨跌停价的，看第 16 节</td></tr>
+  </table></div>
+
+  <h3>3.2 信号K线的质量评分 <span class="tag t-a">核心</span></h3>
+  <p>同样是「看涨反转K线」，质量差别很大。用下面 6 项打分，<b>≥ 4 分才算合格的信号K线</b>：</p>
+  <div class="tbl"><table>
+    <tr><th>#</th><th>看涨信号K线的加分项（看跌对称）</th></tr>
+    <tr><td>1</td><td>收盘为阳线，并且收在 K 线上部 1/3</td></tr>
+    <tr><td>2</td><td>有明显的下影线，长度 ≥ 实体，代表下方被拒绝</td></tr>
+    <tr><td>3</td><td>实体或整根长度大于近期平均（大约近 10 根的平均）</td></tr>
+    <tr><td>4</td><td>收盘高于前一根 K 线的收盘价，最好高于前一根的最高价</td></tr>
+    <tr><td>5</td><td>出现在关键支撑附近：前低、区间下沿、EMA20、跳空缺口或整数关口</td></tr>
+    <tr><td>6</td><td>与大周期方向一致，或处在大周期的回调末端</td></tr>
+  </table></div>
+  <div class="warn"><span class="tag t-w">注意</span>信号K线过大（超过平均的 2–3 倍）时，止损距离也会过大，盈亏比就会变差。这时可以等回调到这根 K 线的 50% 位置再入场，或者放弃。</div>
+
+  <h3>3.3 读K线的「三问」</h3>
+  <ol class="steps">
+    <li><b>谁赢了这根K线？</b>看收盘位置和实体方向。</li>
+    <li><b>赢得有多轻松？</b>看实体大小、影线和成交量。有长影线说明对手在反抗。</li>
+    <li><b>和前面的K线相比，力量在增强还是衰减？</b>实体是否越来越小，影线是否越来越长，是否创新高但收不住。</li>
+  </ol>
+</section>
+
+<!-- 4 -->
+<section id="c4">
+  <h2><span class="no">04</span>K线组合</h2>
+  <p class="sec-sub">组合的价值在于讲一个「力量转换」的故事。经验法则：<b>组合越简单越可靠，位置比形状重要</b>。</p>
+  <div class="tbl"><table>
+    <tr><th>组合</th><th>构成</th><th>心理含义</th><th>有效条件</th><th>可靠度</th></tr>
+    <tr><td>看涨吞没 / 看跌吞没</td><td>第二根实体完全覆盖第一根实体，方向相反</td><td>力量瞬间反转</td><td>出现在关键位置、吞没K线够大、前面有一段明确的走势</td><td>★★★★</td></tr>
+    <tr><td>孕线（Harami）</td><td>第二根小实体位于第一根大实体内部</td><td>动能衰减</td><td>需要第三根K线突破确认</td><td>★★</td></tr>
+    <tr><td>启明星 / 黄昏星</td><td>大实体 → 小实体或十字星（常带跳空）→ 反向大实体，第三根收进第一根实体一半以上</td><td>衰竭、犹豫、反转</td><td>日线级别更可靠；国内期货夜盘跳空时常见</td><td>★★★★</td></tr>
+    <tr><td>刺透线 / 乌云盖顶</td><td>第二根反向，收盘穿过第一根实体的 50%</td><td>反向力量进入</td><td>弱于吞没，最好等确认</td><td>★★★</td></tr>
+    <tr><td>红三兵 / 三只乌鸦</td><td>连续三根同向趋势K线，收盘逐步推进</td><td>趋势启动或延续</td><td>出现在区间突破时最好；如果出现在长趋势末端，可能是高潮</td><td>★★★</td></tr>
+    <tr><td>双针探底 / 双针探顶</td><td>相邻两根K线的影线在同一价位被拒绝</td><td>同一价位两次被拒</td><td>本质上是小级别的双底或双顶，配合关键位置</td><td>★★★★</td></tr>
+    <tr><td>内包突破（IB 突破）</td><td>母线 + 一根或多根内包线，随后向一侧突破</td><td>收缩后扩张</td><td>顺大方向的突破才做；突破失败则反向做</td><td>★★★</td></tr>
+    <tr><td>外包反转</td><td>一根外包线收在反向极端价</td><td>扫掉一侧止损后反转</td><td>出现在关键位置、收盘强</td><td>★★★</td></tr>
+  </table></div>
+  <div class="note">记住：教科书上的组合形态在 5 分钟图上会大量出现，大部分没有意义。只有满足 <b>「关键位置 + 前面有明确走势 + 合格的信号K线」</b> 这三个条件的组合才值得交易。</div>
+</section>
+
+<!-- 5 -->
+<section id="c5">
+  <h2><span class="no">05</span>市场结构：高低点决定一切</h2>
+  <p class="sec-sub">结构是裸K线的骨架。所有趋势、区间和反转的判断都建立在「摆动高低点」上。</p>
+
+  <h3>5.1 摆动点的识别 <span class="tag t-a">核心</span></h3>
+  <ul>
+    <li><b>摆动高点</b>：一根K线的最高价高于左右各至少 2 根K线的最高价。<b>摆动低点</b>的定义对称。</li>
+    <li><b>级别</b>：左右各 2 根是小摆动，左右各 5 根以上是主要摆动。分析时先标出主要摆动，再看小摆动。</li>
+    <li><b>只有被「确认」的摆动点才算数</b>：右侧K线收盘离开之后，这个点才成立。</li>
+  </ul>
+
+  <h3>5.2 趋势的结构定义</h3>
+  <div class="svgbox">
+  <svg viewBox="0 0 900 230" width="100%" role="img" aria-label="上升趋势、下降趋势、区间结构示意">
+    <g fill="none" stroke-width="2.2" stroke-linejoin="round">
+      <polyline points="20,190 70,130 100,160 160,90 190,120 250,50" stroke="var(--up)"/>
+      <polyline points="320,50 370,110 400,80 460,150 490,120 550,190" stroke="var(--down)"/>
+      <polyline points="620,80 660,160 700,85 740,155 780,90 820,158 860,82" stroke="var(--info)"/>
+    </g>
+    <g font-size="12">
+      <text x="62" y="122">H</text><text x="96" y="178">HL</text><text x="152" y="82">HH</text><text x="186" y="138">HL</text><text x="242" y="42">HH</text>
+      <text x="364" y="128">L</text><text x="396" y="72">LH</text><text x="452" y="168">LL</text><text x="486" y="112">LH</text><text x="542" y="208">LL</text>
+      <text x="640" y="60" class="m">高点大致持平</text><text x="640" y="185" class="m">低点大致持平</text>
+      <text x="60" y="222" font-weight="600">上升：高点抬高 + 低点抬高</text>
+      <text x="350" y="222" font-weight="600">下降：高点降低 + 低点降低</text>
+      <text x="660" y="222" font-weight="600">区间：高低点重叠</text>
+    </g>
+  </svg>
+  </div>
+  <div class="tbl"><table>
+    <tr><th>状态</th><th>结构判据</th><th>趋势结束的信号</th></tr>
+    <tr><td>上升趋势</td><td>HH + HL：高点抬高，低点抬高</td><td>收盘跌破最近一个 HL（结构破坏）。只是新高失败而不破 HL，仅代表转弱</td></tr>
+    <tr><td>下降趋势</td><td>LH + LL：高点降低，低点降低</td><td>收盘站上最近一个 LH</td></tr>
+    <tr><td>区间</td><td>高低点重叠，K线大面积重叠，EMA20 走平且被反复穿越</td><td>放量突破区间，并在外侧站稳</td></tr>
+  </table></div>
+
+  <h3>5.3 趋势强度的读法</h3>
+  <div class="tbl"><table>
+    <tr><th>强趋势特征</th><th>弱趋势特征</th></tr>
+    <tr><td>趋势K线多、实体大、影线短</td><td>K线重叠多、影线长、十字星多</td></tr>
+    <tr><td>回调浅（≤ 38.2%），持续时间短（2–5 根）</td><td>回调深（≥ 61.8%），持续时间长</td></tr>
+    <tr><td>价格一直在 EMA20 同侧，很少触碰</td><td>反复穿越 EMA20</td></tr>
+    <tr><td>突破后几乎不回踩，出现「突破缺口」（下一根低点高于突破位）</td><td>突破后马上回到原区间</td></tr>
+    <tr><td>连续创新高，并且收盘也创新高</td><td>创新高但收不住，留下长上影</td></tr>
+  </table></div>
+
+  <h3>5.4 趋势线与通道 <span class="tag t-i">进阶</span></h3>
+  <ul>
+    <li><b>趋势线</b>：上升趋势连接两个 HL，下降趋势连接两个 LH。第三次触碰最有交易价值，之后有效性递减。</li>
+    <li><b>通道线</b>：通过对侧极值点作趋势线的平行线。价格冲出通道线（超调）后，常回到通道内，这是趋势末端的特征。</li>
+    <li><b>趋势线突破 ≠ 趋势反转</b>：突破趋势线后通常先进入区间，或出现一次回测前高（低）。真正的反转要等结构破坏，加上第二次测试失败。</li>
+  </ul>
+</section>
+
+<!-- 6 -->
+<section id="c6">
+  <h2><span class="no">06</span>关键价位：在哪里交易比怎么交易更重要</h2>
+  <p class="sec-sub">好的信号K线要出现在好的位置才有意义。国内期货最常用的关键价位如下，按可靠度排序。</p>
+  <div class="tbl"><table>
+    <tr><th>价位</th><th>说明</th><th>使用方法</th></tr>
+    <tr><td><b>前一日高、低点</b></td><td>注意包含夜盘</td><td>日内最重要的参考：突破后回踩确认，或者假突破后反向</td></tr>
+    <tr><td><b>夜盘高、低点</b></td><td>夜盘成交较少，高低点常在日盘被测试</td><td>日盘开盘后的第一目标或第一支撑</td></tr>
+    <tr><td><b>前期主要摆动高、低点</b></td><td>日线、周线级别</td><td>波段交易的核心支撑阻力，角色会互换：突破后，阻力变成支撑</td></tr>
+    <tr><td><b>区间上下沿</b></td><td>区间存在时间越长越重要</td><td>区间内高抛低吸；区间外看突破</td></tr>
+    <tr><td><b>跳空缺口</b></td><td>夜盘、周一、节后开盘很常见</td><td>缺口上沿和下沿都是支撑阻力；当天没回补的缺口，代表那个方向很强</td></tr>
+    <tr><td><b>当日开盘价</b></td><td>注意是夜盘开盘价</td><td>价格在开盘价之上偏多，之下偏空，用于日内方向过滤</td></tr>
+    <tr><td><b>整数关口</b></td><td>例如螺纹 3000、原油 600、碳酸锂 100000</td><td>容易聚集挂单和止损，常见假突破</td></tr>
+    <tr><td><b>成交密集区</b></td><td>长时间横盘的价位区间</td><td>价格回到这里常减速</td></tr>
+    <tr><td><b>EMA20</b></td><td>动态支撑阻力</td><td>趋势中第一次回踩 EMA20 是高胜率入场点</td></tr>
+    <tr><td>斐波那契回撤 38.2% / 50% / 61.8%</td><td>辅助</td><td>与上面的价位重合时才有意义，单独使用不可靠</td></tr>
+  </table></div>
+  <div class="note"><b>价位是区域，不是一条线。</b>建议以 0.3–0.5 倍 ATR 作为区域宽度。价格进入区域后，看K线有没有给出拒绝或接受的信号，而不是一碰到就下单。</div>
+  <h3>拒绝与接受</h3>
+  <div class="grid2">
+    <div class="card"><b>拒绝</b>（适合反向交易）<ul><li>长影线刺穿价位，但收盘回到价位内侧</li><li>突破后 1–3 根K线内回到原区域（假突破）</li><li>在价位前减速：K线变小、影线变长</li></ul></div>
+    <div class="card"><b>接受</b>（适合顺突破方向交易）<ul><li>大实体收在价位外侧</li><li>回踩价位不破，收盘仍在外侧（角色互换成功）</li><li>在价位外侧形成小区间，没有回到原区域</li></ul></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="c7">
+  <h2><span class="no">07</span>趋势的读法：顺势回调入场</h2>
+  <p class="sec-sub">顺势交易是裸K线里胜率最高、最适合新手的方式。核心是在回调结束处入场，而不是追高。</p>
+
+  <h3>7.1 回调计数：H1 / H2、L1 / L2 <span class="tag t-a">核心</span></h3>
+  <p>这是 Al Brooks 体系里最实用的工具，用来数上升趋势中的一次回调里出现了几次向上尝试：</p>
+  <ul>
+    <li><b>H1</b>：回调中第一次出现「当前K线高点 &gt; 前一根K线高点」。</li>
+    <li><b>H2</b>：回调继续下探后，第二次出现上述情况。<b>H2 是经典的二次进场点</b>，因为第一次尝试失败后，第二次尝试的成功率通常更高。</li>
+    <li>下降趋势里对称地数 L1 / L2，看的是「当前低点 &lt; 前一根低点」。</li>
+  </ul>
+  <div class="svgbox">
+  <svg viewBox="0 0 900 250" width="100%" role="img" aria-label="上升趋势中H1与H2回调入场示意">
+    <g>
+      <!-- candles: x, open, close, high, low (y coords, smaller=higher) -->
+      <!-- uptrend -->
+      <g stroke-width="1.5">
+        <line x1="40" y1="200" x2="40" y2="232" stroke="var(--up)"/><rect x="33" y="205" width="14" height="22" fill="var(--up)"/>
+        <line x1="70" y1="175" x2="70" y2="210" stroke="var(--up)"/><rect x="63" y="180" width="14" height="25" fill="var(--up)"/>
+        <line x1="100" y1="145" x2="100" y2="185" stroke="var(--up)"/><rect x="93" y="150" width="14" height="30" fill="var(--up)"/>
+        <line x1="130" y1="115" x2="130" y2="155" stroke="var(--up)"/><rect x="123" y="120" width="14" height="30" fill="var(--up)"/>
+        <line x1="160" y1="95" x2="160" y2="130" stroke="var(--up)"/><rect x="153" y="100" width="14" height="25" fill="var(--up)"/>
+        <!-- pullback -->
+        <line x1="190" y1="100" x2="190" y2="135" stroke="var(--down)"/><rect x="183" y="105" width="14" height="22" fill="var(--down)"/>
+        <line x1="220" y1="115" x2="220" y2="150" stroke="var(--down)"/><rect x="213" y="120" width="14" height="22" fill="var(--down)"/>
+        <!-- H1 -->
+        <line x1="250" y1="108" x2="250" y2="148" stroke="var(--up)"/><rect x="243" y="122" width="14" height="18" fill="var(--up)"/>
+        <line x1="280" y1="118" x2="280" y2="160" stroke="var(--down)"/><rect x="273" y="122" width="14" height="28" fill="var(--down)"/>
+        <line x1="310" y1="132" x2="310" y2="172" stroke="var(--down)"/><rect x="303" y="138" width="14" height="24" fill="var(--down)"/>
+        <!-- H2 signal -->
+        <line x1="340" y1="128" x2="340" y2="176" stroke="var(--up)"/><rect x="333" y="134" width="14" height="30" fill="var(--up)"/>
+        <!-- continuation -->
+        <line x1="370" y1="98" x2="370" y2="136" stroke="var(--up)"/><rect x="363" y="102" width="14" height="28" fill="var(--up)"/>
+        <line x1="400" y1="70" x2="400" y2="106" stroke="var(--up)"/><rect x="393" y="74" width="14" height="28" fill="var(--up)"/>
+        <line x1="430" y1="45" x2="430" y2="80" stroke="var(--up)"/><rect x="423" y="50" width="14" height="26" fill="var(--up)"/>
+      </g>
+      <path d="M30,228 C120,190 220,150 330,150 C380,145 400,110 440,75" fill="none" stroke="var(--info)" stroke-width="1.5" stroke-dasharray="5 4"/>
+      <g font-size="12">
+        <text x="240" y="100" font-weight="600" fill="var(--accent)">H1</text>
+        <text x="330" y="120" font-weight="600" fill="var(--accent)">H2</text>
+        <line x1="326" y1="126" x2="372" y2="126" stroke="var(--accent)" stroke-dasharray="3 3"/>
+        <text x="380" y="130" class="m">入场：突破 H2 信号K线高点 +1 跳</text>
+        <line x1="326" y1="178" x2="372" y2="178" stroke="var(--down)" stroke-dasharray="3 3"/>
+        <text x="380" y="182" class="m">止损：信号K线低点 −1 跳</text>
+        <text x="40" y="20" class="m">虚线＝EMA20</text>
+      </g>
+      <g font-size="13">
+        <text x="540" y="60" font-weight="600">H2 入场的加分条件</text>
+        <text x="540" y="86" class="m">· 回调触及 EMA20 或前一个突破位</text>
+        <text x="540" y="108" class="m">· 回调由 2–3 根小K线构成，没有大阴线</text>
+        <text x="540" y="130" class="m">· H2 信号K线是强阳线，收在高位</text>
+        <text x="540" y="152" class="m">· 回调深度在 38.2%–61.8% 之间</text>
+        <text x="540" y="174" class="m">· 大周期方向一致</text>
+        <text x="540" y="204" class="m">失效：跌破回调低点，或出现第三次下探</text>
+        <text x="540" y="222" class="m">（第三次下探可能演变成楔形或区间）</text>
+      </g>
+    </g>
+  </svg>
+  </div>
+
+  <h3>7.2 趋势的阶段与对应打法</h3>
+  <div class="tbl"><table>
+    <tr><th>阶段</th><th>K线特征</th><th>打法</th><th>禁忌</th></tr>
+    <tr><td>启动（突破）</td><td>连续大阳或大阴，突破区间，回调极浅</td><td>突破后第一次小回调就入场，用 H1 或 L1，甚至直接市价</td><td>不要等深回调，可能根本等不到</td></tr>
+    <tr><td>主升（主跌）</td><td>HH/HL 清晰，回踩 EMA20 后反弹</td><td><b>H2/L2 回调入场</b>，这是主要的赚钱阶段</td><td>不要逆势摸顶</td></tr>
+    <tr><td>成熟</td><td>回调变深、重叠变多、趋势线变平</td><td>减少新开仓，持仓收紧止损</td><td>不要在这个阶段加仓</td></tr>
+    <tr><td>高潮（衰竭）</td><td>远离均线后出现特大K线，冲出通道线，成交量和持仓量异常</td><td>持仓分批止盈；激进者等反转信号</td><td>不要追最后那根大K线</td></tr>
+    <tr><td>转折</td><td>结构破坏，出现第一次逆向大K线，反弹测试前高失败</td><td>等第二次测试失败，再反向入场（见第 10 节）</td><td>不要在第一根反向K线就重仓反手</td></tr>
+  </table></div>
+
+  <h3>7.3 「永远在场」原则</h3>
+  <p>强趋势中，最大的错误不是追高，而是<b>一直在等回调却等不到</b>，或者逆势做反转。规则是：如果连续 5 根以上趋势K线都没有像样的回调，且收盘一直在 EMA20 同侧，就允许用小仓位、宽止损顺势入场，之后在回调时加仓。</p>
+</section>
+
+<!-- 8 -->
+<section id="c8">
+  <h2><span class="no">08</span>交易区间：大部分时间市场在这里</h2>
+  <p class="sec-sub">经验上，大约 60%–80% 的时间市场处于区间或震荡。区间的打法和趋势正好相反：高抛低吸，不追突破。</p>
+  <div class="grid2">
+    <div class="card"><b>识别区间</b><ul><li>至少 2 次测试上沿、2 次测试下沿</li><li>K线大量重叠，十字星多</li><li>EMA20 走平，价格反复穿越它</li><li>突破尝试多次失败</li></ul></div>
+    <div class="card"><b>区间交易法则</b><ul><li>只在区间上下沿的 1/4 区域内交易，中部不做</li><li>在上沿找看跌信号K线做空，在下沿找看涨信号K线做多</li><li>目标：区间中线，或对侧边沿</li><li>止损：区间外侧加 0.5 倍 ATR</li><li><b>「区间里突破大多会失败」</b>：边沿的突破先当作假突破处理</li></ul></div>
+  </div>
+  <h3>区间的几种特殊形态</h3>
+  <div class="tbl"><table>
+    <tr><th>形态</th><th>特征</th><th>处理</th></tr>
+    <tr><td>窄幅震荡（铁丝网）</td><td>连续多根小K线、十字星，高度不到 1 倍 ATR</td><td><b>不交易</b>，等待突破。突破方向通常由大周期决定</td></tr>
+    <tr><td>三角形收敛</td><td>高点降低、低点抬高</td><td>突破方向不确定，等突破后的第一次回踩再入场</td></tr>
+    <tr><td>旗形（趋势中的区间）</td><td>趋势中出现小幅逆向通道</td><td>按趋势方向突破旗形，或在旗形下沿做 H2</td></tr>
+    <tr><td>威科夫吸筹 / 派发 <span class="tag t-i">进阶</span></td><td>长期区间后，出现跌破下沿又迅速收回的 Spring，或冲上上沿又回落的 UTAD</td><td>Spring 后回踩不破就做多，UTAD 后反弹不过就做空</td></tr>
+  </table></div>
+</section>
+
+<!-- 9 -->
+<section id="c9">
+  <h2><span class="no">09</span>突破与假突破</h2>
+  <p class="sec-sub">突破是趋势的起点，假突破是区间交易者的饭碗。区分两者是裸K线最难也最值钱的技能。</p>
+  <div class="tbl"><table>
+    <tr><th>真突破的特征</th><th>假突破的特征</th></tr>
+    <tr><td>突破K线是大实体，收在极端价附近</td><td>突破K线带长影线，收回关键价位之内</td></tr>
+    <tr><td>突破前有挤压：K线变小、高低点收窄</td><td>突破前已经是一段急涨或急跌，属于末端冲刺</td></tr>
+    <tr><td>突破后 1–3 根K线继续同向，或者只是小幅回踩</td><td>突破后 1–3 根K线内迅速回到区间</td></tr>
+    <tr><td>回踩突破位不破，出现「突破缺口」</td><td>回踩时深入原区间</td></tr>
+    <tr><td>与大周期方向一致</td><td>逆大周期方向</td></tr>
+    <tr><td>成交量放大，持仓量增加（见第 18 节）</td><td>成交量放大，但持仓量下降，说明是止损盘触发</td></tr>
+  </table></div>
+  <div class="svgbox">
+  <svg viewBox="0 0 900 230" width="100%" role="img" aria-label="真突破与假突破对比">
+    <g stroke-width="1.5">
+      <line x1="20" y1="80" x2="420" y2="80" stroke="var(--muted)" stroke-dasharray="4 4"/>
+      <line x1="480" y1="80" x2="880" y2="80" stroke="var(--muted)" stroke-dasharray="4 4"/>
+      <text x="20" y="72" font-size="12" class="m">区间上沿</text><text x="480" y="72" font-size="12" class="m">区间上沿</text>
+      <!-- true breakout -->
+      <g>
+        <rect x="60" y="100" width="14" height="40" fill="var(--down)"/><line x1="67" y1="92" x2="67" y2="150" stroke="var(--down)"/>
+        <rect x="90" y="95" width="14" height="35" fill="var(--up)"/><line x1="97" y1="86" x2="97" y2="140" stroke="var(--up)"/>
+        <rect x="120" y="92" width="14" height="20" fill="var(--up)"/><line x1="127" y1="85" x2="127" y2="118" stroke="var(--up)"/>
+        <rect x="150" y="90" width="14" height="14" fill="var(--down)"/><line x1="157" y1="84" x2="157" y2="110" stroke="var(--down)"/>
+        <rect x="180" y="40" width="14" height="55" fill="var(--up)"/><line x1="187" y1="36" x2="187" y2="98" stroke="var(--up)"/>
+        <rect x="210" y="45" width="14" height="20" fill="var(--down)"/><line x1="217" y1="40" x2="217" y2="72" stroke="var(--down)"/>
+        <rect x="240" y="30" width="14" height="30" fill="var(--up)"/><line x1="247" y1="24" x2="247" y2="66" stroke="var(--up)"/>
+        <rect x="270" y="15" width="14" height="25" fill="var(--up)"/><line x1="277" y1="10" x2="277" y2="44" stroke="var(--up)"/>
+      </g>
+      <text x="60" y="190" font-size="13" font-weight="600">真突破</text>
+      <text x="60" y="210" font-size="12" class="m">挤压 → 大实体收在高位 → 浅回踩不回区间</text>
+      <!-- false breakout -->
+      <g>
+        <rect x="520" y="120" width="14" height="30" fill="var(--up)"/><line x1="527" y1="112" x2="527" y2="158" stroke="var(--up)"/>
+        <rect x="550" y="100" width="14" height="25" fill="var(--up)"/><line x1="557" y1="92" x2="557" y2="130" stroke="var(--up)"/>
+        <rect x="580" y="84" width="14" height="22" fill="var(--up)"/><line x1="587" y1="78" x2="587" y2="110" stroke="var(--up)"/>
+        <rect x="610" y="82" width="14" height="10" fill="var(--down)"/><line x1="617" y1="40" x2="617" y2="96" stroke="var(--down)"/>
+        <rect x="640" y="88" width="14" height="42" fill="var(--down)"/><line x1="647" y1="80" x2="647" y2="138" stroke="var(--down)"/>
+        <rect x="670" y="120" width="14" height="30" fill="var(--down)"/><line x1="677" y1="112" x2="677" y2="158" stroke="var(--down)"/>
+      </g>
+      <text x="630" y="34" font-size="12" fill="var(--accent)">长上影刺破后收回</text>
+      <text x="520" y="190" font-size="13" font-weight="600">假突破</text>
+      <text x="520" y="210" font-size="12" class="m">急涨冲刺 → 长上影收回 → 下一根大阴线确认 → 做空</text>
+    </g>
+  </svg>
+  </div>
+  <h3>突破交易的三种入场方式</h3>
+  <div class="tbl"><table>
+    <tr><th>方式</th><th>操作</th><th>胜率 / 盈亏比</th><th>适用</th></tr>
+    <tr><td>突破即入</td><td>突破K线收盘确认后入场</td><td>胜率中等，盈亏比高</td><td>强挤压后的突破，并且与大周期同向</td></tr>
+    <tr><td><b>突破回踩</b></td><td>突破后等回踩突破位，出现看涨信号K线再入场</td><td>胜率较高，可能错过最强的行情</td><td><b>新手默认用这种</b></td></tr>
+    <tr><td>突破失败反向</td><td>假突破确认后反向入场，止损放在假突破的极值外</td><td>胜率较高，止损小</td><td>区间行情，或逆大周期方向的突破</td></tr>
+  </table></div>
+</section>
+
+<!-- 10 -->
+<section id="c10">
+  <h2><span class="no">10</span>反转形态</h2>
+  <p class="sec-sub">反转交易的胜率天然低于顺势交易，所以必须等待多重确认。Al Brooks 的经验是：大部分反转尝试会失败，最终成为趋势中的回调。</p>
+  <div class="key"><b>反转的必要条件（缺一不可）：</b>① 前面有一段明确的趋势；② 出现了一次趋势线突破或结构破坏，说明对手方已有力量；③ 价格回测极值点时失败，形成二次测试；④ 出现合格的反转信号K线。</div>
+  <div class="tbl"><table>
+    <tr><th>形态</th><th>识别</th><th>入场</th><th>止损</th><th>目标</th></tr>
+    <tr><td><b>双顶 / 双底</b></td><td>两个极值点价位接近（差距在 0.5 倍 ATR 以内），中间有明显回调</td><td>第二个顶或底出现反转信号K线时入场；保守做法是等跌破或突破颈线</td><td>第二个顶或底的极值外侧</td><td>颈线到顶部的高度，投影到颈线另一侧（测量目标）</td></tr>
+    <tr><td><b>楔形 / 三推</b></td><td>三次推动创新高（低），但推动幅度递减，常伴随收敛</td><td>第三推出现反转K线时入场</td><td>第三推的极值外侧</td><td>楔形起点</td></tr>
+    <tr><td><b>头肩顶 / 头肩底</b></td><td>左肩、头、右肩，右肩不创新高（低）</td><td>右肩出现信号K线，或跌破颈线后回抽</td><td>右肩的极值外侧</td><td>头到颈线的距离</td></tr>
+    <tr><td><b>高潮反转</b></td><td>远离均线的特大K线后，紧接着出现反向大K线</td><td>只适合激进者，用小仓位</td><td>高潮极值外侧</td><td>EMA20</td></tr>
+    <tr><td><b>末端旗形</b> <span class="tag t-i">进阶</span></td><td>趋势后期的小旗形向趋势方向突破，但很快失败</td><td>突破失败后反向入场</td><td>旗形突破的极值外侧</td><td>旗形起点或更远</td></tr>
+    <tr><td><b>V 形反转</b></td><td>没有二次测试，直接反向</td><td>很难提前交易；等第一次回调再顺新方向入场</td><td>—</td><td>—</td></tr>
+  </table></div>
+  <div class="warn"><span class="tag t-w">注意</span>国内期货中，涨跌停板之后的第二天常出现跳空反向或继续扩板，这时不适用常规反转判断，见第 16 节。</div>
+</section>
+
+<!-- 11 -->
+<section id="c11">
+  <h2><span class="no">11</span>八大入场形态（Setup 手册）</h2>
+  <p class="sec-sub">把前面学的东西压缩成 8 个可以反复执行的入场形态。<b>建议先只练前 3 个，练到熟练再加。</b></p>
+
+  <div class="setup"><div class="setup-h"><b>S1 · 趋势回调 H2 / L2</b><span>顺势 · 胜率较高 · 新手首选</span><span class="tag t-a">核心</span></div><div class="setup-b"><dl>
+    <dt>背景</dt><dd>大周期和交易周期都处于明确趋势，HH/HL 清晰</dd>
+    <dt>触发</dt><dd>回调接近 EMA20 或前一个突破位，出现 H2（多）或 L2（空）信号K线，质量评分 ≥ 4</dd>
+    <dt>入场</dt><dd>信号K线高点 +1 跳挂突破单（多）；空单对称</dd>
+    <dt>止损</dt><dd>信号K线低点或回调低点 −1 跳，两者取较远的那个</dd>
+    <dt>目标</dt><dd>第一目标：前高（1R–1.5R）；第二目标：测量移动，即上一段推动的等长距离</dd>
+    <dt>失效</dt><dd>入场后 3–5 根K线没有脱离入场价；或者跌破回调低点</dd>
+  </dl></div></div>
+
+  <div class="setup"><div class="setup-h"><b>S2 · 突破回踩</b><span>顺突破方向 · 胜率较高</span><span class="tag t-a">核心</span></div><div class="setup-b"><dl>
+    <dt>背景</dt><dd>区间或关键价位（前日高点、前期高点）被大实体K线突破，收在外侧</dd>
+    <dt>触发</dt><dd>价格回踩突破位，在价位区域内出现看涨信号K线（拒绝）</dd>
+    <dt>入场</dt><dd>信号K线高点 +1 跳</dd>
+    <dt>止损</dt><dd>回踩低点下方，或突破位下方 0.5 倍 ATR</dd>
+    <dt>目标</dt><dd>区间高度的等长投影（测量目标）</dd>
+    <dt>失效</dt><dd>回踩收盘回到区间内部</dd>
+  </dl></div></div>
+
+  <div class="setup"><div class="setup-h"><b>S3 · 假突破反向</b><span>区间 / 关键位 · 止损小 · 盈亏比好</span><span class="tag t-a">核心</span></div><div class="setup-b"><dl>
+    <dt>背景</dt><dd>区间行情，或逆大周期方向的突破；关键价位附近</dd>
+    <dt>触发</dt><dd>价格刺破关键价位后，在 1–3 根K线内收回，并出现反向信号K线（Pin Bar 或吞没）</dd>
+    <dt>入场</dt><dd>反向信号K线的极值 ±1 跳</dd>
+    <dt>止损</dt><dd>假突破极值外侧 +1–2 跳</dd>
+    <dt>目标</dt><dd>区间中线（第一目标），区间对侧（第二目标）</dd>
+    <dt>失效</dt><dd>价格再次突破并收在外侧，说明真突破，止损后可以考虑做 S2</dd>
+  </dl></div></div>
+
+  <div class="setup"><div class="setup-h"><b>S4 · 区间边沿反转</b><span>区间 · 高抛低吸</span></div><div class="setup-b"><dl>
+    <dt>背景</dt><dd>区间已被确认（至少两次测试上沿、两次测试下沿），EMA20 走平</dd>
+    <dt>触发</dt><dd>价格到达区间上沿或下沿 1/4 区域，出现反向信号K线</dd>
+    <dt>入场 / 止损</dt><dd>信号K线极值 ±1 跳；止损在区间外侧加 0.5 倍 ATR</dd>
+    <dt>目标</dt><dd>区间中线，强势时看到对侧</dd>
+    <dt>失效</dt><dd>大实体收在区间外侧</dd>
+  </dl></div></div>
+
+  <div class="setup"><div class="setup-h"><b>S5 · 双底 / 双顶（二次测试失败）</b><span>反转 · 需要耐心</span></div><div class="setup-b"><dl>
+    <dt>背景</dt><dd>一段趋势之后，出现第一次反向的大K线或结构破坏</dd>
+    <dt>触发</dt><dd>价格回测原极值点，未能有效突破（差距在 0.5 倍 ATR 以内），出现反转信号K线</dd>
+    <dt>入场</dt><dd>信号K线极值 ±1 跳；保守做法是突破颈线后回踩再入场</dd>
+    <dt>止损 / 目标</dt><dd>止损在第二个底（顶）外侧；目标是颈线的测量投影</dd>
+    <dt>失效</dt><dd>收盘突破原极值点，说明趋势延续</dd>
+  </dl></div></div>
+
+  <div class="setup"><div class="setup-h"><b>S6 · 楔形三推反转</b><span>反转 · 趋势末端</span><span class="tag t-i">进阶</span></div><div class="setup-b"><dl>
+    <dt>背景</dt><dd>三次推动，每次推动幅度递减，常伴随收敛的通道</dd>
+    <dt>触发</dt><dd>第三推出现反转K线，最好同时冲出通道线后收回</dd>
+    <dt>入场 / 止损</dt><dd>信号K线极值 ±1 跳；止损在第三推极值外侧</dd>
+    <dt>目标</dt><dd>楔形起点，至少回到 EMA20</dd>
+    <dt>失效</dt><dd>突破第三推的极值，并收在外侧</dd>
+  </dl></div></div>
+
+  <div class="setup"><div class="setup-h"><b>S7 · 内包线突破（IB 突破）</b><span>顺势 · 收缩后扩张</span></div><div class="setup-b"><dl>
+    <dt>背景</dt><dd>趋势中，或关键位置附近，出现母线 + 一根或多根内包线</dd>
+    <dt>触发</dt><dd>向趋势方向突破母线的高点（多）或低点（空）</dd>
+    <dt>入场 / 止损</dt><dd>母线极值 ±1 跳挂单；止损在母线另一端，母线太大时用内包线的另一端</dd>
+    <dt>目标</dt><dd>2R，或前一个摆动点</dd>
+    <dt>失效</dt><dd>反向突破母线另一端，此时可以反向做（IB 假突破）</dd>
+  </dl></div></div>
+
+  <div class="setup"><div class="setup-h"><b>S8 · 开盘区间突破 / 缺口</b><span>日内专用 · 国内夜盘跳空常见</span><span class="tag t-i">进阶</span></div><div class="setup-b"><dl>
+    <dt>背景</dt><dd>夜盘或日盘开盘后的前 15–30 分钟形成区间；或者开盘跳空</dd>
+    <dt>触发</dt><dd>大实体突破开盘区间，并与跳空方向和大周期一致；或者缺口回补失败后，顺缺口方向入场</dd>
+    <dt>入场 / 止损</dt><dd>突破确认后入场，止损在开盘区间中线或另一端</dd>
+    <dt>目标</dt><dd>开盘区间高度的 1–2 倍；前一日高低点</dd>
+    <dt>失效</dt><dd>回到开盘区间内部；当天横盘到 11:30 仍无方向时，平仓</dd>
+  </dl></div></div>
+
+  <div class="tbl"><table>
+    <tr><th>入场单类型</th><th>说明</th><th>建议</th></tr>
+    <tr><td>突破挂单（停止单）</td><td>挂在信号K线极值外 1 跳，价格向你的方向走才成交</td><td><b>裸K线的标准入场方式</b>，可以避免逆势接刀</td></tr>
+    <tr><td>限价挂单</td><td>挂在回调位置等待成交</td><td>区间交易和大K线 50% 回撤入场时使用</td></tr>
+    <tr><td>市价单</td><td>立即成交</td><td>只在强突破或止损时用；夜盘和流动性差的合约要注意滑点</td></tr>
+  </table></div>
+  <p class="cap">国内期货软件（文华、博易、快期等）大多支持「条件单 / 止损单 / 止盈单」，但多数条件单存在客户端或服务器上，网络断开时可能不生效，要确认你所用软件的实现方式。</p>
+</section>
+
+<!-- 12 -->
+<section id="c12">
+  <h2><span class="no">12</span>多周期分析</h2>
+  <p class="sec-sub">大周期定方向，中周期找结构，小周期找入场。三层一致才重仓，两层一致轻仓，大周期反对就不做。</p>
+  <ol class="steps">
+    <li><b>大周期（例如日线）：</b>判断是趋势还是区间，标出 2–4 个主要关键价位。问自己：我只做多、只做空，还是两边都可以（区间）？</li>
+    <li><b>中周期（例如 60 分钟）：</b>找出当前的回调或区间结构，确定价格离关键价位有多远，判断现在是否在「好位置」。</li>
+    <li><b>小周期（例如 15 分钟）：</b>只在好位置附近等待 S1–S8 的信号K线，用小周期的结构来放止损。</li>
+  </ol>
+  <div class="tbl"><table>
+    <tr><th>大周期</th><th>中周期</th><th>操作</th><th>仓位</th></tr>
+    <tr><td>上升趋势</td><td>回调到支撑</td><td>小周期做多信号</td><td>满额（1R）</td></tr>
+    <tr><td>上升趋势</td><td>区间</td><td>只在区间下沿做多</td><td>半额</td></tr>
+    <tr><td>上升趋势</td><td>下降结构</td><td>观望，等中周期重新转多</td><td>0</td></tr>
+    <tr><td>区间</td><td>接近区间边沿</td><td>小周期反向信号（S3/S4）</td><td>半额到满额</td></tr>
+    <tr><td>区间</td><td>区间中部</td><td>不做</td><td>0</td></tr>
+  </table></div>
+  <div class="warn"><span class="tag t-w">注意</span>常见错误是周期之间来回切换找理由：「60 分钟看空，但 5 分钟有个多头信号，先做一把。」规则必须事先写死：<b>交易周期一旦确定，持仓期间不切换到更小的周期去调整止损。</b></div>
+</section>
+
+<!-- 13 -->
+<section id="c13">
+  <h2><span class="no">13</span>日内专题（国内期货）</h2>
+  <p class="sec-sub">国内期货日内交易有自己的时间节奏，掌握时段特性能过滤掉很多低质量交易。</p>
+  <div class="tbl"><table>
+    <tr><th>时段</th><th>特点</th><th>建议</th></tr>
+    <tr><td>21:00–21:30（夜盘开盘）</td><td>消化外盘与消息，波动最大，常有跳空</td><td>前 5–15 分钟观望，等开盘区间形成后再做（S8）</td></tr>
+    <tr><td>夜盘中后段</td><td>流动性下降，部分品种走势沉闷；有色、贵金属、原油受外盘牵引</td><td>减少交易，避免在流动性差的时段用市价单</td></tr>
+    <tr><td>09:00–09:30（日盘开盘）</td><td>现货和产业资金进场，常测试夜盘高低点</td><td>重点关注夜盘高低点的突破或假突破</td></tr>
+    <tr><td>10:00–10:15</td><td>小节休息前，有平仓或调仓</td><td>不在休息前开新仓</td></tr>
+    <tr><td>10:30–11:30</td><td>延续上午的趋势或区间</td><td>趋势日做顺势回调（S1）</td></tr>
+    <tr><td>13:30–14:30</td><td>午后方向常在这段时间确立</td><td>较好的交易时段</td></tr>
+    <tr><td>14:30–15:00</td><td>尾盘平仓，日内资金离场，偶有急拉急跌</td><td>日内单在 14:50 前处理完，不在尾盘开新仓</td></tr>
+  </table></div>
+  <h3>日型判断</h3>
+  <div class="tbl"><table>
+    <tr><th>日型</th><th>开盘后 1 小时的特征</th><th>打法</th></tr>
+    <tr><td>趋势日</td><td>开盘后单边走，回调浅，一直在 EMA20 同侧</td><td>只做顺势回调；不摸顶底；持仓到收盘或趋势被破坏</td></tr>
+    <tr><td>区间日</td><td>早盘冲高回落或探底回升，K线重叠多</td><td>在开盘区间边沿高抛低吸（S3/S4）；目标要小</td></tr>
+    <tr><td>反转日</td><td>早盘延续前一日方向，随后突破失败并反向</td><td>等假突破确认后反向（S3/S5）</td></tr>
+    <tr><td>窄幅日</td><td>高低点很小，成交清淡</td><td>不交易</td></tr>
+  </table></div>
+  <div class="note">日内交易还要考虑手续费：<b>部分品种「平今仓」手续费显著高于平昨仓，股指期货尤其如此</b>。用你实际的手续费去算一下每笔的成本占预期利润的比例，超过 15%–20% 的品种不适合做日内短线。</div>
+</section>
+
+<!-- 14 -->
+<section id="c14">
+  <h2><span class="no">14</span>止损、止盈与仓位</h2>
+  <p class="sec-sub">裸K线的技术决定胜率，资金管理决定能不能活下来。这一节的规则要严格执行。</p>
+
+  <h3>14.1 止损的放置 <span class="tag t-a">核心</span></h3>
+  <ul>
+    <li><b>结构止损（首选）：</b>放在「如果价格走到这里，形态就失效了」的位置。比如信号K线或回调的极值外侧，再加 1–2 跳缓冲。</li>
+    <li><b>ATR 止损（辅助）：</b>结构止损太近时，用 1–1.5 倍 ATR(14) 作为最小止损距离，防止被噪音扫掉。</li>
+    <li><b>时间止损：</b>入场后 N 根K线（日内 3–5 根、波段 5–10 根）没有朝预期方向走，减仓或离场。</li>
+    <li>止损要<b>避开整数关口和明显的前高前低</b>，因为那里聚集了大量止损单，容易被扫。可以多放 1–2 跳。</li>
+    <li><b>止损只能朝有利方向移动，绝不能放宽。</b></li>
+  </ul>
+
+  <h3>14.2 仓位计算</h3>
+  <div class="formula">手数 = floor( 账户权益 × 单笔风险% ÷ ( 止损点数 × 合约乘数 + 双边手续费 + 预估滑点 ) )
+
+例 1：权益 20 万，单笔风险 1% = 2000 元；螺纹钢（10 吨/手），止损 25 点
+       每手风险 ≈ 25 × 10 + 约 10 元 ≈ 260 元 → 手数 = floor(2000 ÷ 260) = 7 手
+例 2：同一账户，白银（15 千克/手），止损 60 点
+       每手风险 ≈ 60 × 15 + 约 20 元 ≈ 920 元 → 2 手
+例 3：同一账户，IF 股指（300 元/点），止损 20 点
+       每手风险 ≈ 20 × 300 ≈ 6000 元 → 0 手 → 这笔单子不做，或者改做 IM 及股指期权</div>
+
+  <div class="tbl"><table>
+    <tr><th>常见品种</th><th>交易单位</th><th>最小变动</th><th>1 跳价值</th></tr>
+    <tr><td>螺纹钢 rb</td><td>10 吨/手</td><td>1 元/吨</td><td>10 元</td></tr>
+    <tr><td>铁矿石 i</td><td>100 吨/手</td><td>0.5 元/吨</td><td>50 元</td></tr>
+    <tr><td>焦煤 jm</td><td>60 吨/手</td><td>0.5 元/吨</td><td>30 元</td></tr>
+    <tr><td>纯碱 SA / 玻璃 FG</td><td>20 吨/手</td><td>1 元/吨</td><td>20 元</td></tr>
+    <tr><td>豆粕 m / 棕榈油 p / 甲醇 MA</td><td>10 吨/手</td><td>1 元/吨（棕榈油 2 元）</td><td>10 元（棕榈油 20 元）</td></tr>
+    <tr><td>沪铜 cu</td><td>5 吨/手</td><td>10 元/吨</td><td>50 元</td></tr>
+    <tr><td>黄金 au</td><td>1000 克/手</td><td>0.02 元/克</td><td>20 元</td></tr>
+    <tr><td>白银 ag</td><td>15 千克/手</td><td>1 元/千克</td><td>15 元</td></tr>
+    <tr><td>原油 sc</td><td>1000 桶/手</td><td>0.1 元/桶</td><td>100 元</td></tr>
+    <tr><td>沪深300 IF / 上证50 IH</td><td>300 元/点</td><td>0.2 点</td><td>60 元</td></tr>
+    <tr><td>中证500 IC / 中证1000 IM</td><td>200 元/点</td><td>0.2 点</td><td>40 元</td></tr>
+  </table></div>
+  <p class="cap">合约规格可能调整，以各交易所（上期所、大商所、郑商所、中金所、广期所、上期能源）最新公布的合约细则为准。</p>
+
+  <div class="tbl"><table>
+    <tr><th>风险限额</th><th>新手建议</th><th>熟练后</th></tr>
+    <tr><td>单笔风险</td><td>0.5% 权益</td><td>1%，最多 2%</td></tr>
+    <tr><td>单日最大亏损</td><td>1.5%，达到就停止交易</td><td>3%</td></tr>
+    <tr><td>同时持仓总风险</td><td>2%</td><td>5%–6%</td></tr>
+    <tr><td>相关品种</td><td>同板块只做 1 个</td><td>同板块合计风险 ≤ 3%</td></tr>
+    <tr><td>保证金占用</td><td>≤ 20%</td><td>≤ 30%–40%</td></tr>
+    <tr><td>回撤熔断</td><td>账户回撤 8%：停止实盘，回到模拟盘</td><td>月度回撤 6%：减半；10%：暂停</td></tr>
+  </table></div>
+
+  <h3>14.3 止盈方式</h3>
+  <div class="tbl"><table>
+    <tr><th>方式</th><th>做法</th><th>适合</th></tr>
+    <tr><td>固定 R 倍数</td><td>到达 1.5R 或 2R 全部平仓</td><td>区间交易、日内短线、新手练习执行</td></tr>
+    <tr><td>关键位置</td><td>在下一个关键价位前 1–2 跳止盈</td><td>所有形态</td></tr>
+    <tr><td>测量移动</td><td>上一段推动或区间高度的等长投影</td><td>突破和趋势交易</td></tr>
+    <tr><td><b>分批 + 跟踪</b></td><td>1R–1.5R 平一半，止损移到保本；剩余仓位用前一根K线低点或摆动低点跟踪</td><td><b>趋势交易的推荐方式</b></td></tr>
+    <tr><td>信号止盈</td><td>出现反向的合格信号K线，或结构破坏时离场</td><td>波段持仓</td></tr>
+  </table></div>
+
+  <h3>14.4 期望值</h3>
+  <div class="formula">期望值（R）= 胜率 × 平均盈利(R) − (1 − 胜率) × 平均亏损(R)
+
+区间交易：胜率 55%，平均盈利 1.2R → 0.55×1.2 − 0.45×1 = +0.21R/笔
+趋势交易：胜率 40%，平均盈利 2.5R → 0.40×2.5 − 0.60×1 = +0.40R/笔
+如果平均亏损失控到 1.5R（挪止损、扛单）：0.40×2.5 − 0.60×1.5 = +0.10R/笔，优势几乎消失</div>
+</section>
+
+<!-- 15 -->
+<section id="c15">
+  <h2><span class="no">15</span>持仓管理</h2>
+  <div class="tbl"><table>
+    <tr><th>持仓阶段</th><th>动作</th></tr>
+    <tr><td>入场后 1–3 根K线</td><td>不动。只在触发止损或时间止损时离场。不因为一根小反向K线就提前平仓</td></tr>
+    <tr><td>浮盈 1R</td><td>止损移到保本（入场价 + 手续费）；或者平掉 1/3–1/2</td></tr>
+    <tr><td>浮盈 2R 以上</td><td>用摆动点跟踪止损：多单放在最近一个 HL 下方</td></tr>
+    <tr><td>接近关键阻力</td><td>减仓，或收紧止损到前一根K线</td></tr>
+    <tr><td>出现高潮K线</td><td>远离 EMA20 的特大K线：至少平一半</td></tr>
+    <tr><td>反向合格信号</td><td>平仓。是否反手，按新单的规则重新评估</td></tr>
+  </table></div>
+  <h3>加仓规则 <span class="tag t-i">进阶</span></h3>
+  <ul>
+    <li>只在<b>浮盈单</b>上加仓，并且原仓位已保本。</li>
+    <li>加仓点必须是新的合格形态，例如趋势中下一次 H2，而不是「涨了就加」。</li>
+    <li>加仓量递减（1 : 0.5 : 0.25），加仓后整体止损上移，确保总风险仍 ≤ 1R。</li>
+    <li><b>绝不在亏损单上加仓摊平。</b></li>
+  </ul>
+  <h3>隔夜与周末</h3>
+  <ul>
+    <li>日内交易者：收盘前平掉所有日内单，避免跳空。</li>
+    <li>波段交易者：隔夜仓位按「最坏跳空」= 1.5–2 倍止损距离来估算风险。长假前把仓位降到一半以下。</li>
+    <li>外盘相关品种（原油、贵金属、有色、大豆系）受夜间外盘影响大，隔夜风险更高。</li>
+  </ul>
+</section>
+
+<!-- 16 -->
+<section id="c16">
+  <h2><span class="no">16</span>国内期货特殊规则对K线的影响</h2>
+  <p class="sec-sub">这些规则会让K线出现「非市场」的形态，读图时必须识别出来。</p>
+  <div class="grid2">
+    <div class="card"><b>涨跌停板</b><ul><li>每个品种都有涨跌停幅度，并且可能调整。触及涨跌停时，K线会出现「一字板」或「T 字板」，这不是正常的多空博弈。</li><li>连续同方向涨跌停时，交易所通常会扩大涨跌停幅度、提高保证金，甚至采取强制减仓等措施。</li><li><b>封板时止损单可能成交不了</b>。仓位必须能承受连续两个停板。</li><li>涨跌停「开板」后的K线，常是该级别的重要拐点或加速点，单独研究，不要套用常规形态。</li></ul></div>
+    <div class="card"><b>主力换月与交割</b><ul><li>主力合约通常在交割月前 1–2 个月切换。旧合约流动性下降，K线变得零散，容易出现「假」形态。</li><li>自然人客户一般不能持有合约进入交割月，需要提前平仓或移仓。</li><li>近月合约在临近交割时可能出现「逼仓」或「挤仓」行情，K线极端，技术形态失效。</li><li><b>永远在成交量和持仓量最大的主力合约上交易。</b></li></ul></div>
+    <div class="card"><b>保证金调整</b><ul><li>节假日前和连续停板后，交易所和期货公司会提高保证金。账户可用资金下降，可能被强平。</li><li>期货公司收取的保证金一般高于交易所标准，开户时要确认。</li></ul></div>
+    <div class="card"><b>跳空</b><ul><li>夜盘开盘、周一、长假后，都容易出现跳空。</li><li>K线形态要包含跳空来看：跳空后当天不回补，说明那个方向很强；跳空后迅速回补，说明是假动作。</li><li>止损单在跳空时会以开盘价附近成交，实际亏损大于计划。</li></ul></div>
+    <div class="card"><b>限仓与异常交易监管</b><ul><li>部分品种有开仓手数限制，例如焦煤、焦炭等，具体以交易所规定为准。</li><li>频繁报撤单、自成交等行为会被认定为异常交易。日内高频挂撤单的做法需要注意。</li><li>使用程序化交易需要按规定报备。</li></ul></div>
+    <div class="card"><b>手续费结构</b><ul><li>有的品种按手数收费，有的按成交金额比例收费。</li><li>部分品种平今仓费用远高于平昨仓。</li><li>期货公司会在交易所手续费基础上加收佣金，可以与期货公司协商。</li></ul></div>
+  </div>
+</section>
+
+<!-- 17 -->
+<section id="c17">
+  <h2><span class="no">17</span>品种性格：同一种K线在不同品种上的含义不同</h2>
+  <div class="tbl"><table>
+    <tr><th>板块</th><th>代表品种</th><th>K线性格（经验总结）</th><th>适合的形态</th></tr>
+    <tr><td>黑色系</td><td>螺纹、热卷、铁矿、焦煤、焦炭</td><td>趋势性强，持续时间长；政策和宏观影响大，常出现跳空；铁矿、双焦波动较大</td><td>S1 趋势回调、S2 突破回踩</td></tr>
+    <tr><td>能源化工</td><td>原油、PTA、甲醇、PVC、纯碱、玻璃</td><td>原油受外盘牵引，夜盘跳空多；化工品种跟随原油和成本，常走单边；纯碱、玻璃波动大</td><td>S2、S8（夜盘）</td></tr>
+    <tr><td>有色金属</td><td>铜、铝、锌、镍、锡</td><td>跟随 LME 和宏观，走势相对平滑；镍、锡波动极大</td><td>S1、S7</td></tr>
+    <tr><td>贵金属</td><td>黄金、白银</td><td>跟随外盘和美元，夜盘是主战场；白银的波动远大于黄金</td><td>S1、S2</td></tr>
+    <tr><td>油脂油料</td><td>豆粕、菜粕、豆油、棕榈油、菜油</td><td>受外盘（CBOT、马棕）和季节性影响；豆粕常常长期区间震荡</td><td>S3、S4 区间交易，以及大级别突破</td></tr>
+    <tr><td>软商品与农副</td><td>棉花、白糖、苹果、红枣、生猪、鸡蛋</td><td>受季节和天气影响；部分品种流动性一般，跳空多；生猪、苹果的波动有时很剧烈</td><td>大级别结构，以日线交易为主</td></tr>
+    <tr><td>股指</td><td>IF、IH、IC、IM</td><td>日内节奏清晰，开盘和尾盘波动大；合约价值高，资金门槛高</td><td>S8、S1，以及开盘区间</td></tr>
+    <tr><td>新兴品种</td><td>碳酸锂、工业硅、多晶硅、欧线</td><td>波动极大，涨跌停频繁；欧线的波动和逻辑特殊</td><td>新手不要碰，或只用最小仓位</td></tr>
+  </table></div>
+  <div class="note"><b>新手的品种选择：</b>选 2–3 个流动性好、波动适中、彼此不相关的品种长期跟踪，例如<b>螺纹钢、豆粕、甲醇</b>。合约价值低、1 跳价值小、走势相对规整，非常适合练习。熟悉它们的K线性格，比同时看 20 个品种更有价值。</div>
+</section>
+
+<!-- 18 -->
+<section id="c18">
+  <h2><span class="no">18</span>成交量与持仓量（期货独有的辅助） <span class="tag t-i">进阶</span></h2>
+  <p class="sec-sub">严格意义上的裸K线只看价格。但期货的持仓量（OI）是股票没有的信息，用来验证K线信号很有价值。</p>
+  <div class="tbl"><table>
+    <tr><th>价格</th><th>持仓量</th><th>含义</th><th>对K线信号的影响</th></tr>
+    <tr><td>上涨</td><td>增加</td><td>新多入场，多头主动</td><td>上涨趋势健康，突破可信度高</td></tr>
+    <tr><td>上涨</td><td>减少</td><td>空头止损或平仓推动</td><td>上涨可能不持久，注意假突破</td></tr>
+    <tr><td>下跌</td><td>增加</td><td>新空入场，空头主动</td><td>下跌趋势健康</td></tr>
+    <tr><td>下跌</td><td>减少</td><td>多头止损或平仓推动</td><td>下跌可能接近尾声</td></tr>
+  </table></div>
+  <ul>
+    <li><b>突破时放量 + 增仓</b>：真突破的概率更高。</li>
+    <li><b>急涨急跌后放巨量 + 大幅减仓</b>：常见于高潮，是止盈或止损潮，警惕反转。</li>
+    <li>持仓量受移仓换月影响很大，要看单个合约的持仓，或者品种总持仓。</li>
+    <li>成交量和持仓量只用来确认或否定K线信号，<b>不能单独作为入场理由</b>。</li>
+  </ul>
+</section>
+
+<!-- 19 -->
+<section id="c19">
+  <h2><span class="no">19</span>交易计划与复盘</h2>
+  <h3>19.1 每日交易计划（盘前 15 分钟）</h3>
+  <div class="tbl"><table>
+    <tr><th>项目</th><th>填写内容</th></tr>
+    <tr><td>品种与合约</td><td>只写当天观察的 2–3 个品种和主力合约</td></tr>
+    <tr><td>大周期状态</td><td>日线：趋势（多或空）还是区间；关键价位 2–4 个</td></tr>
+    <tr><td>今日方向偏好</td><td>只做多 / 只做空 / 区间双向 / 不交易</td></tr>
+    <tr><td>关键价位</td><td>前一日高低收、夜盘高低、当日开盘价、主要摆动点、整数关口</td></tr>
+    <tr><td>预案</td><td>「如果价格回踩 X 并出现 H2，做多，止损 Y，目标 Z」——至少写 2 个情景</td></tr>
+    <tr><td>今日风险额度</td><td>单笔 ___ 元，单日上限 ___ 元，最多 ___ 笔</td></tr>
+    <tr><td>今日状态</td><td>睡眠、情绪 1–5 分。≤ 2 分时只观察，不交易</td></tr>
+  </table></div>
+
+  <h3>19.2 单笔交易日志</h3>
+  <div class="tbl"><table>
+    <tr><th>字段</th><th>说明</th></tr>
+    <tr><td>时间、品种、方向、手数</td><td>基本信息</td></tr>
+    <tr><td>形态编号</td><td>S1–S8 中的哪一个；不属于任何形态的单子，标记为「计划外」</td></tr>
+    <tr><td>背景</td><td>大、中、小周期各自的状态</td></tr>
+    <tr><td>入场、止损、目标、R 值</td><td>计划值与实际值</td></tr>
+    <tr><td>结果（R）</td><td>用 R 计算，而不是用金额</td></tr>
+    <tr><td>执行评分</td><td>1–5 分：是否按计划入场、止损、止盈</td></tr>
+    <tr><td>截图</td><td>入场时和离场时各一张，标注信号K线</td></tr>
+    <tr><td>情绪</td><td>入场前、持仓中、离场后的情绪</td></tr>
+    <tr><td>教训</td><td>一句话总结</td></tr>
+  </table></div>
+
+  <h3>19.3 周度复盘指标</h3>
+  <div class="tbl"><table>
+    <tr><th>指标</th><th>目标</th><th>不达标的处理</th></tr>
+    <tr><td>计划内交易占比</td><td>≥ 90%</td><td>减少交易次数，强制执行盘前计划</td></tr>
+    <tr><td>平均亏损</td><td>≤ 1.1R</td><td>检查是否挪止损、扛单</td></tr>
+    <tr><td>每个形态的胜率与期望值</td><td>每个形态积累 30 笔以上再统计</td><td>期望值为负的形态停用</td></tr>
+    <tr><td>盈亏比</td><td>趋势形态 ≥ 2，区间形态 ≥ 1.2</td><td>检查是否过早止盈</td></tr>
+    <tr><td>最大连续亏损</td><td>记录</td><td>用来校准单笔风险</td></tr>
+  </table></div>
+</section>
+
+<!-- 20 -->
+<section id="c20">
+  <h2><span class="no">20</span>心态与纪律</h2>
+  <div class="grid2">
+    <div class="card"><b>概率思维</b><p>单笔交易的结果是随机的，长期结果取决于执行。所以评价自己时看「是否按规则执行」，不看「这笔赚了没有」。连续亏损 5 笔，对一个胜率 45% 的系统来说完全正常。</p></div>
+    <div class="card"><b>仓位决定心态</b><p>如果持仓让你频繁看盘、睡不着、想提前平仓，说明仓位过大。降低到心里「无所谓」的程度，执行力自然会回来。</p></div>
+    <div class="card"><b>等待是一种技能</b><p>好位置加好信号的机会，一天可能只有 1–3 次，有的日子一次都没有。大部分时间是在等。「无聊交易」是亏损的主要来源。</p></div>
+    <div class="card"><b>预先决策</b><p>盘前写好「如果……就……」，盘中只执行，不思考。盘中临时的想法记下来，第二天再评估。</p></div>
+  </div>
+  <h3>心理陷阱与对策</h3>
+  <div class="tbl"><table>
+    <tr><th>陷阱</th><th>表现</th><th>对策</th></tr>
+    <tr><td>报复性交易</td><td>止损后马上反手或加大仓位</td><td>单日亏损达到上限就关闭软件；连续 2 笔止损后休息 30 分钟</td></tr>
+    <tr><td>害怕错过</td><td>追大K线，在没有信号时入场</td><td>只做挂单入场；错过就错过，等下一次回调</td></tr>
+    <tr><td>提前止盈</td><td>赚 0.5R 就跑，亏损却拿满 1R</td><td>浮盈 1R 前不允许手动平仓，只允许止损或时间止损</td></tr>
+    <tr><td>挪止损</td><td>价格快到止损时把止损放远</td><td>止损单一入场就挂到交易所或服务器；规则：止损只能收紧</td></tr>
+    <tr><td>过度交易</td><td>每天十几笔，大部分是计划外</td><td>每天最多 3–5 笔；计划外交易单独统计亏损</td></tr>
+    <tr><td>形态幻觉</td><td>到处都看到形态</td><td>只做事先写下的 2–3 个形态，并且必须在关键位置</td></tr>
+    <tr><td>连赢膨胀</td><td>连续盈利后加大仓位、放松规则</td><td>仓位只按权益比例变化；连赢后反而更严格检查执行</td></tr>
+  </table></div>
+</section>
+
+<!-- 21 -->
+<section id="c21">
+  <h2><span class="no">21</span>常见误区</h2>
+  <div class="tbl"><table>
+    <tr><th>误区</th><th>正确理解</th></tr>
+    <tr><td>背形态名称，看到锤子线就做多</td><td>形态必须结合背景和位置；同一根锤子线，在区间中部和在关键支撑上的意义完全不同</td></tr>
+    <tr><td>逆势摸顶抄底，「涨了这么多该跌了」</td><td>趋势会持续得比你想的更久；只在结构破坏加二次测试失败后考虑反转</td></tr>
+    <tr><td>看小周期做大周期，或者反过来</td><td>交易周期一旦确定就固定下来；止损和目标都用同一周期的结构</td></tr>
+    <tr><td>止损放得太近</td><td>止损要放在形态失效的位置，而不是「能接受亏多少」的位置；嫌止损大就减少手数</td></tr>
+    <tr><td>用主连图做日内交易</td><td>下单和日内分析必须用具体的主力合约</td></tr>
+    <tr><td>把换月缺口当真缺口</td><td>对照指数或具体合约图确认</td></tr>
+    <tr><td>同时看太多品种</td><td>2–3 个品种深度跟踪，胜过 20 个品种浅尝辄止</td></tr>
+    <tr><td>回测和复盘时「事后看图」</td><td>必须用逐根K线回放（只看左边，不看右边）来训练</td></tr>
+    <tr><td>花大价钱学「秘诀」或跟单</td><td>裸K线的核心知识是公开的，差距来自大量刻意练习和严格的风险管理</td></tr>
+  </table></div>
+</section>
+
+<!-- 22 -->
+<section id="c22">
+  <h2><span class="no">22</span>16 周学习路线</h2>
+  <p class="sec-sub">核心原则：<b>先模拟、后小仓位实盘；先读图、后交易；先 1 个形态、后多个形态。</b></p>
+  <div class="tbl"><table>
+    <tr><th>周</th><th>学习内容</th><th>每日练习</th><th>达标标准</th></tr>
+    <tr><td>第 1–2 周</td><td>第 2–4 节：图表设置、单根K线、组合形态</td><td>每天选一个品种的 15 分钟图，逐根写下「这根K线说了什么」，每天 50 根</td><td>能快速说出每根K线的强弱和含义</td></tr>
+    <tr><td>第 3–4 周</td><td>第 5–6 节：结构与关键价位</td><td>在日线和 60 分钟图上标注摆动点、趋势状态和关键价位；每天 3 个品种</td><td>标注结果与一周后的走势对照，结构判断基本合理</td></tr>
+    <tr><td>第 5–6 周</td><td>第 7–9 节：趋势、区间、突破</td><td>用K线回放功能，在历史行情中逐根回放，判断「趋势还是区间」以及「突破是真是假」</td><td>回放判断的正确率 ≥ 60%</td></tr>
+    <tr><td>第 7–8 周</td><td>第 11 节：S1、S2、S3 形态</td><td>在历史图上找出 100 个 S1–S3 形态，记录入场、止损、目标和结果</td><td>得出每个形态的胜率与期望值</td></tr>
+    <tr><td>第 9–12 周</td><td>第 14、19 节：风控与交易计划；在模拟账户上交易</td><td>每天写盘前计划，在模拟盘只做 S1–S3，记交易日志</td><td>至少 60 笔模拟交易，计划执行率 ≥ 90%，期望值 &gt; 0</td></tr>
+    <tr><td>第 13–16 周</td><td>第 10、12、13、20 节：反转、多周期、日内与心态</td><td>小资金实盘，每笔风险 0.5%，螺纹或豆粕 1–2 手起步</td><td>实盘执行率与模拟盘接近；最大回撤 &lt; 8%</td></tr>
+    <tr><td>之后</td><td>逐步加入 S4–S8；扩展品种</td><td>每周复盘，每月统计</td><td>每个新形态先在模拟盘积累 30 笔，再上实盘</td></tr>
+  </table></div>
+  <div class="note"><b>模拟交易：</b>上期技术提供的 SimNow 是国内常用的期货仿真环境，可以用 CTP 接口的软件（比如快期）连接。不少期货公司也提供仿真账户。模拟盘的成交比实盘理想，转实盘后要预期滑点和心理压力会让表现下降。</div>
+</section>
+
+<!-- 23 -->
+<section id="c23">
+  <h2><span class="no">23</span>书单与工具</h2>
+  <div class="tbl"><table>
+    <tr><th>阶段</th><th>书籍</th><th>重点</th></tr>
+    <tr><td>入门</td><td>Steve Nison《日本蜡烛图技术》</td><td>K线形态的「词汇表」，重点看心理含义</td></tr>
+    <tr><td>入门</td><td>约翰·墨菲《期货市场技术分析》</td><td>经典形态、支撑阻力、趋势线的系统基础</td></tr>
+    <tr><td><b>核心</b></td><td>Al Brooks 价格行为三部曲（趋势、区间、反转）</td><td>最完整的裸K线体系，难度较高。建议先读《趋势》，配合图表反复读</td></tr>
+    <tr><td>核心</td><td>Bob Volman《Understanding Price Action》</td><td>清晰、实用的短线价格行为，重点在形态和执行</td></tr>
+    <tr><td>进阶</td><td>Wyckoff 方法相关书籍（如 Rubén Villahermosa《威科夫交易法》）</td><td>吸筹、派发与区间的结构</td></tr>
+    <tr><td>心理</td><td>Mark Douglas《交易心理分析》（Trading in the Zone）</td><td>概率思维与执行纪律</td></tr>
+    <tr><td>资金管理</td><td>Van Tharp《通向财务自由之路》</td><td>R 倍数、期望值、仓位管理</td></tr>
+  </table></div>
+  <div class="tbl"><table>
+    <tr><th>工具</th><th>用途</th></tr>
+    <tr><td>文华财经 / 博易大师 / 快期</td><td>国内期货行情与下单；大多支持K线回放、画线、条件单。回放功能是训练读图的关键工具</td></tr>
+    <tr><td>SimNow</td><td>仿真交易，用来练习执行</td></tr>
+    <tr><td>交易所官网</td><td>合约规格、保证金、涨跌停、交易时间、手续费的权威来源</td></tr>
+    <tr><td>表格或笔记软件</td><td>交易日志与复盘统计；截图和标注要和日志放在一起</td></tr>
+  </table></div>
+</section>
+
+<!-- 24 -->
+<section id="c24">
+  <h2><span class="no">24</span>速查清单</h2>
+  <div class="grid2">
+    <div class="card">
+      <b>开仓前 10 问</b>
+      <ul class="check">
+        <li>大周期是趋势还是区间？方向是什么？</li>
+        <li>价格是否在关键价位区域？</li>
+        <li>这是 S1–S8 中的哪一个形态？</li>
+        <li>信号K线质量评分 ≥ 4 吗？</li>
+        <li>止损放在形态失效的位置了吗？</li>
+        <li>到第一目标的盈亏比 ≥ 1.5（趋势形态 ≥ 2）吗？</li>
+        <li>按公式算出的手数是多少？</li>
+        <li>今天的风险额度还剩多少？</li>
+        <li>有没有重大数据、长假、交割或换月的风险？</li>
+        <li>我现在的情绪评分是多少？</li>
+      </ul>
+    </div>
+    <div class="card">
+      <b>持仓中 6 条铁律</b>
+      <ol>
+        <li>止损单入场后立即设置。</li>
+        <li>止损只收紧，不放宽。</li>
+        <li>浮盈 1R 移到保本，或减仓。</li>
+        <li>不在亏损单上加仓。</li>
+        <li>出现反向合格信号或结构破坏就离场。</li>
+        <li>日内单收盘前全部平仓。</li>
+      </ol>
+      <b>停止交易的条件</b>
+      <ul>
+        <li>单日亏损达到上限</li>
+        <li>连续 3 笔止损</li>
+        <li>情绪评分 ≤ 2</li>
+        <li>计划外交易占比超过 20%（本周）</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>本手册综合整理自公开的价格行为交易资料（Al Brooks、Bob Volman、Steve Nison、Wyckoff 方法、经典技术分析）以及国内期货市场的通行规则与实践经验，仅供学习研究，不构成投资建议。</p>
+    <p>合约规格、交易时间、涨跌停、保证金、手续费等规则会调整，请以各期货交易所和你所在期货公司的最新公告为准。期货交易采用保证金制度，有杠杆，可能损失全部本金甚至更多，请在充分理解风险的前提下参与。</p>
+  </div>
+</footer>
+</body>
+</html>

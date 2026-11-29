@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>交易律行期货框架</title>
+<style>
+:root{
+  --bg:#f7f6f3; --surface:#ffffff; --surface-2:#f0eee9; --text:#1f1f1c; --muted:#6b6a64; --line:#e2dfd8;
+  --accent:#1f6f6b; --accent-soft:#dcefed; --src:#b4441f; --src-soft:#f6e3da; --info:#2c5d8f; --info-soft:#e2ebf5;
+  --warn:#9a6a00; --warn-soft:#fbf0d4; --up:#d0352b; --down:#1f8a4c;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161614; --surface:#1f1f1c; --surface-2:#292925; --text:#ecebe6; --muted:#a09f98; --line:#36352f;
+    --accent:#5cc2bb; --accent-soft:#183331; --src:#e8774f; --src-soft:#3a251c; --info:#7fb0e0; --info-soft:#1d2a38;
+    --warn:#e0b44a; --warn-soft:#342a14; --up:#ef6a5e; --down:#4fbf7d;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161614; --surface:#1f1f1c; --surface-2:#292925; --text:#ecebe6; --muted:#a09f98; --line:#36352f;
+  --accent:#5cc2bb; --accent-soft:#183331; --src:#e8774f; --src-soft:#3a251c; --info:#7fb0e0; --info-soft:#1d2a38;
+  --warn:#e0b44a; --warn-soft:#342a14; --up:#ef6a5e; --down:#4fbf7d;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15.5px/1.75 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:600}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.25;margin:8px 0 12px}
+.lede{font-size:17px;color:var(--muted);max-width:800px;margin:0}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.layout{display:grid;grid-template-columns:210px 1fr;gap:40px;padding:32px 0 80px}
+.layout>*{min-width:0}
+nav.toc{position:sticky;top:16px;align-self:start;font-size:13.5px;max-height:calc(100vh - 32px);overflow:auto}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:3px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--text);border-left-color:var(--accent)}
+main section{margin-bottom:60px;scroll-margin-top:16px}
+h2{font-size:24px;margin:0 0 6px}
+h2 .no{color:var(--accent);margin-right:8px;font-variant-numeric:tabular-nums}
+.sec-sub{color:var(--muted);margin:0 0 20px;font-size:14.5px}
+h3{font-size:18px;margin:30px 0 10px}
+h4{font-size:15.5px;margin:18px 0 6px}
+p{margin:8px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid2>.card,.grid3>.card{margin:0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:4px;margin-right:6px;vertical-align:2px}
+.t-src{background:var(--src-soft);color:var(--src)}
+.t-add{background:var(--info-soft);color:var(--info)}
+.t-warn{background:var(--warn-soft);color:var(--warn)}
+blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid var(--src);background:var(--surface-2);border-radius:0 6px 6px 0;font-size:14.5px}
+blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12.5px;margin-top:4px}
+.note{border-left:3px solid var(--info);background:var(--info-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+.warn{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+.key{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--surface-2);white-space:nowrap}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:12px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:3px 0}
+code{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:.9em;background:var(--surface-2);padding:1px 5px;border-radius:4px}
+.formula{font-family:ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:10px 14px;border-radius:6px;font-size:13.5px;overflow-x:auto;white-space:pre;margin:10px 0}
+.svgbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0;overflow-x:auto}
+.svgbox svg{display:block;min-width:600px}
+svg text{fill:var(--text);font-family:inherit}
+svg .m{fill:var(--muted)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 10px;align-items:center;font-size:13.5px}
+.bar{height:10px;border-radius:3px;background:var(--accent)}
+.bar.b2{background:var(--info)}
+.num{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.check li{list-style:none;margin-left:-20px}
+.check li::before{content:"☐ ";color:var(--accent)}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr;gap:8px}
+  nav.toc{position:static;max-height:none}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:4px}
+  nav.toc a{border-left:none;background:var(--surface-2);border-radius:6px;padding:3px 9px;font-size:13px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .kpi{grid-template-columns:repeat(2,1fr)}
+}
+@media print{nav.toc{display:none}.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">期货交易方法论整理 · 基于微博 @交易律行 1947 条原文</div>
+    <h1>「交易律行」期货交易框架：多周期趋势跟踪 + 小止损起爆点 + 浮盈加仓</h1>
+    <p class="lede">作者自述是「一个饱经市场摧残的期货交易者」，师从「期货小月」，2018 年起专职做国内商品期货。本报告把他五年里（2021-11 ~ 2026-11）散落在微博上的方法还原成一套可执行的体系，并用公开资料和行业通行做法补齐他「此处不解释」的部分，重点覆盖技术分析、交易计划、持仓管理和心态，最后指出体系里的矛盾与风险。</p>
+    <div class="meta-row">
+      <span class="chip">数据范围 2021-11-18 ~ 2026-11-27</span>
+      <span class="chip">方法论相关原文 1101 条，约 25 万字</span>
+      <span class="chip"><span class="tag t-src">原文</span>作者体系还原</span>
+      <span class="chip"><span class="tag t-add">补充</span>公开资料 / 最佳实践</span>
+      <span class="chip"><span class="tag t-warn">警示</span>风险与修正</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#s1">1 一页总览</a></li>
+    <li><a href="#s2">2 数据画像</a></li>
+    <li><a href="#s3">3 交易哲学</a></li>
+    <li><a href="#s4">4 多周期体系</a></li>
+    <li><a href="#s5">5 大盘滤网</a></li>
+    <li><a href="#s6">6 趋势与形态</a></li>
+    <li><a href="#s7">7 量价与持仓量</a></li>
+    <li><a href="#s8">8 入场体系</a></li>
+    <li><a href="#s9">9 止损</a></li>
+    <li><a href="#s10">10 仓位与浮盈加仓</a></li>
+    <li><a href="#s11">11 持仓与出场</a></li>
+    <li><a href="#s12">12 选品种与交易计划</a></li>
+    <li><a href="#s13">13 心态与纪律</a></li>
+    <li><a href="#s14">14 典型案例</a></li>
+    <li><a href="#s15">15 批判性审视</a></li>
+    <li><a href="#s16">16 落地路线</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- 1 -->
+<section id="s1">
+  <h2><span class="no">01</span>一页总览</h2>
+  <p class="sec-sub">整套方法可以压缩成一条流水线：先用文华指数判断大势，再选强势板块里的龙头；用日线、周线定方向，在 1 小时上找买点，到 5 分钟上用极小止损入场；用底仓加浮盈加仓把仓位做重，以 1 小时布林中轨移动止损；行情结束后空仓休整，用资金曲线横盘代替回撤。</p>
+
+  <div class="svgbox">
+  <svg viewBox="0 0 960 310" width="100%" role="img" aria-label="交易律行交易流程">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+    <g font-size="13">
+      <g fill="var(--surface-2)" stroke="var(--line)">
+        <rect x="10" y="30" width="170" height="78" rx="10"/><rect x="200" y="30" width="170" height="78" rx="10"/>
+        <rect x="390" y="30" width="170" height="78" rx="10"/><rect x="580" y="30" width="170" height="78" rx="10"/>
+        <rect x="770" y="30" width="180" height="78" rx="10" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <rect x="770" y="200" width="180" height="78" rx="10"/><rect x="520" y="200" width="200" height="78" rx="10"/>
+        <rect x="270" y="200" width="200" height="78" rx="10"/><rect x="10" y="200" width="210" height="78" rx="10" stroke-dasharray="5 4"/>
+      </g>
+      <g text-anchor="middle">
+        <text x="95" y="56" font-weight="600">① 大盘滤网</text><text x="95" y="76" class="m" font-size="12">文华指数日、周、月线</text><text x="95" y="94" class="m" font-size="12">原油、美元定基调</text>
+        <text x="285" y="56" font-weight="600">② 选品种</text><text x="285" y="76" class="m" font-size="12">强势板块 → 龙头</text><text x="285" y="94" class="m" font-size="12">同板块只做最强</text>
+        <text x="475" y="56" font-weight="600">③ 定方向和周期</text><text x="475" y="76" class="m" font-size="12">日线、周线定方向</text><text x="475" y="94" class="m" font-size="12">周期矛盾就不做</text>
+        <text x="665" y="56" font-weight="600">④ 等买点</text><text x="665" y="76" class="m" font-size="12">1 小时一买、二买、假摔</text><text x="665" y="94" class="m" font-size="12">预期被证实才出手</text>
+        <text x="860" y="56" font-weight="600">⑤ 小止损入场</text><text x="860" y="76" class="m" font-size="12">5 分钟起爆点</text><text x="860" y="94" class="m" font-size="12">止损几个点到十几个点</text>
+        <text x="860" y="226" font-weight="600">⑥ 浮盈加仓</text><text x="860" y="246" class="m" font-size="12">底仓 + 快加仓 / 慢加仓</text><text x="860" y="264" class="m" font-size="12">轻仓变重仓，风险不扩大</text>
+        <text x="620" y="226" font-weight="600">⑦ 持仓</text><text x="620" y="246" class="m" font-size="12">1 小时布林中轨移动止损</text><text x="620" y="264" class="m" font-size="12">进出场周期保持一致</text>
+        <text x="370" y="226" font-weight="600">⑧ 出场</text><text x="370" y="246" class="m" font-size="12">主动 50% + 被动 50%</text><text x="370" y="264" class="m" font-size="12">天量、阻力位滞涨就走</text>
+        <text x="115" y="226" font-weight="600">⑨ 空仓休整</text><text x="115" y="246" class="m" font-size="12">盈利出金</text><text x="115" y="264" class="m" font-size="12">用横盘代替回撤</text>
+      </g>
+    </g>
+    <g stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#ar)">
+      <path d="M180 69 H198"/><path d="M370 69 H388"/><path d="M560 69 H578"/><path d="M750 69 H768"/>
+      <path d="M860 108 V198"/><path d="M770 239 H722"/><path d="M520 239 H472"/><path d="M270 239 H222"/>
+      <path d="M115 200 V160 Q115 140 95 130 V110"/>
+    </g>
+    <text x="125" y="150" font-size="12" class="m">下一轮行情</text>
+  </svg>
+  </div>
+
+  <div class="kpi">
+    <div><b>1%–2%</b><span>单笔止损占本金的比例</span></div>
+    <div><b>≤ 30%</b><span>单品种保证金占总资金的上限</span></div>
+    <div><b>3–5 个</b><span>同时持仓的品种数</span></div>
+    <div><b>20–30 : 1</b><span>案例里常见的盈亏比</span></div>
+  </div>
+
+  <div class="grid3">
+    <div class="card"><span class="tag t-src">原文</span><b>核心理念</b><p>「趋势行情重势不重价，震荡行情重价不重势。」<br>「震荡行情中的突破都当假突破对待，趋势行情中的突破都当真突破对待。」</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>核心优势</b><p>用小周期把止损压到几个点到十几个点，换来 20:1 以上的盈亏比。「进场点决定风险，出场点决定利润。」</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>暴利来源</b><p>「充分利用浮盈进行加仓才是获取暴利的唯一途径。」「底仓不是为了赚钱的，底仓是为了日后浮盈加仓的。」</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2><span class="no">02</span>数据画像</h2>
+  <p class="sec-sub">从词频看，作者最常谈的是趋势、周期和持仓，文华指数是他判断大势的核心工具；品种上以纯碱、原油、铁矿石为主，后期转向欧线、镍和碳酸锂这类高波动品种。</p>
+  <div class="kpi">
+    <div><b>1947</b><span>微博总数（2021-11 ~ 2026-11）</span></div>
+    <div><b>1101</b><span>含方法论关键词的微博</span></div>
+    <div><b>87</b><span>提到「文华指数」</span></div>
+    <div><b>46</b><span>提到师父「期货小月」</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">方法论高频词（条数）</h4>
+      <div class="bars">
+        <span>趋势</span><div class="bar" style="width:100%"></div><span class="num">274</span>
+        <span>周期</span><div class="bar" style="width:53%"></div><span class="num">144</span>
+        <span>震荡</span><div class="bar" style="width:52%"></div><span class="num">142</span>
+        <span>日线</span><div class="bar" style="width:51%"></div><span class="num">139</span>
+        <span>持仓</span><div class="bar" style="width:46%"></div><span class="num">126</span>
+        <span>周线</span><div class="bar" style="width:38%"></div><span class="num">104</span>
+        <span>止损</span><div class="bar" style="width:36%"></div><span class="num">99</span>
+        <span>小时</span><div class="bar" style="width:36%"></div><span class="num">98</span>
+        <span>文华指数</span><div class="bar" style="width:32%"></div><span class="num">87</span>
+        <span>突破</span><div class="bar" style="width:29%"></div><span class="num">80</span>
+        <span>加仓</span><div class="bar" style="width:23%"></div><span class="num">64</span>
+        <span>复盘</span><div class="bar" style="width:20%"></div><span class="num">54</span>
+        <span>共振</span><div class="bar" style="width:18%"></div><span class="num">49</span>
+        <span>人性</span><div class="bar" style="width:17%"></div><span class="num">46</span>
+        <span>盈亏比</span><div class="bar" style="width:15%"></div><span class="num">40</span>
+      </div>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">品种提及（条数）</h4>
+      <div class="bars">
+        <span>纯碱</span><div class="bar b2" style="width:100%"></div><span class="num">137</span>
+        <span>原油</span><div class="bar b2" style="width:64%"></div><span class="num">87</span>
+        <span>铁矿石</span><div class="bar b2" style="width:45%"></div><span class="num">61</span>
+        <span>镍</span><div class="bar b2" style="width:36%"></div><span class="num">50</span>
+        <span>欧线</span><div class="bar b2" style="width:34%"></div><span class="num">46</span>
+        <span>棕榈油</span><div class="bar b2" style="width:29%"></div><span class="num">40</span>
+        <span>棉花</span><div class="bar b2" style="width:28%"></div><span class="num">38</span>
+        <span>豆粕</span><div class="bar b2" style="width:23%"></div><span class="num">32</span>
+        <span>焦煤</span><div class="bar b2" style="width:22%"></div><span class="num">30</span>
+        <span>白糖</span><div class="bar b2" style="width:18%"></div><span class="num">25</span>
+        <span>玻璃</span><div class="bar b2" style="width:17%"></div><span class="num">23</span>
+        <span>碳酸锂</span><div class="bar b2" style="width:17%"></div><span class="num">23</span>
+        <span>PTA</span><div class="bar b2" style="width:17%"></div><span class="num">23</span>
+      </div>
+    </div>
+  </div>
+  <div class="note">文风演变：2021-11 ~ 2023-08 是长篇心得最密集的阶段，一买二买、资金管理、浮盈加仓、完整案例复盘都出自这一时期。2024 年后长文减少，更多是持仓播报、生活旅行，以及来自付费圈子「K线定乾坤」的转发文章。作者明确说过，加仓细节、一买二买的具体特征等「此处不解释」，放在了付费内容里。</div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2><span class="no">03</span>交易哲学</h2>
+  <p class="sec-sub">这是整套方法的底层假设。它本质上是一套经典趋势跟踪理念，师承利弗莫尔、《华尔街幽灵》和道氏理论，再加上作者自己总结的「震荡/趋势」双模式。</p>
+  <div class="grid2">
+    <div class="card"><span class="tag t-src">原文</span><b>1. 趋势一旦形成，不会轻易改变</b>
+      <p>作者称这是「一条最重要的守则」，五年里反复出现。推论是：在固定周期下，一段时间内市场只有一个方向；一会儿多一会儿空，说明周期看小了。所以他反对多空通吃：「多头可以赚钱，空头也可以赚钱，但是滑头注定要赔钱。」</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>2. 趋势和震荡用两套打法</b>
+      <p>「趋势行情重势不重价，震荡行情重价不重势。」趋势里不恐高、顺最小阻力方向；震荡里看价格位置，在区间边沿高抛低吸。配套的判断口诀是：<b>震荡中的突破当假突破，趋势中的突破当真突破</b>。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>3. 盈亏比比胜率重要</b>
+      <p>「当赔率达到 10 倍的时候，10% 以上的胜率就可赚钱。」胜率有极限，赔率没有上限。要用赌场老板的思维而不是赌徒思维交易：「用确定性的损失去博取不确定的收益。」</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>4. 分析是主观的，交易是客观的</b>
+      <p>分析是预测，交易是跟随。「交易员应该是客观引导主观」「真正的趋势交易，不分析、不预测、只跟随。」做法上是：思想先于市场（先有预期），行动后于市场（等预期被证实再出手），「尽量只比市场晚半拍」。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>5. 纪律 &gt; 资金管理 &gt; 进出场信号</b>
+      <p>按重要性排序：遵守纪律最重要，资金管理其次，进出场信号最后；但学习顺序正好相反，先学信号，再学资金管理，最后比拼纪律。他把这概括为「道（心法）、法（纪律）、术（技巧）」，「有道无术尚可求，有术无道止于术」。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>6. 大钱只来自大周期趋势</b>
+      <p>「没有大周期趋势行情的时候，再牛逼的技术也占不到半分便宜。」资金曲线真正的质变只发生在一两波大行情里，「其它大多数的时间保持活着就行」。他后期还说：「一笔交易的成功，80% 是市场给的，20% 是自己认知到的。」</p></div>
+  </div>
+  <h3>3.1 进场前的三要素：趋势、位置、形态</h3>
+  <div class="tbl"><table>
+    <tr><th>要素</th><th>作者的定义</th><th>回答的问题</th></tr>
+    <tr><td><b>趋势</b></td><td>决定交易的大方向。方向对了事半功倍，方向错了努力白费</td><td>该做多还是做空，还是不做</td></tr>
+    <tr><td><b>位置</b></td><td>评估风险高低和盈亏比大小。低位和高位做多、在支撑和阻力处做多，结果截然不同</td><td>现在进场划不划算</td></tr>
+    <tr><td><b>形态</b></td><td>底部形态和K线结构是否符合上涨的技术特征。没有好形态，就没有客观的防守依据</td><td>止损放在哪里</td></tr>
+  </table></div>
+  <p>2026 年的长文换了一个说法：「1. 趋势是多头还是空头？2. 现在在关键位置吗？3. 有人开始动手了吗？」并认为江恩、波浪、缠论、蜡烛图和各种指标，都只是同一头「大象」的不同侧面。他还给出过一句「圣杯」：<b>「多头做多，空头做空，震荡做两端。」</b></p>
+  <div class="warn"><span class="tag t-warn">警示</span>作者自称「完全按照技术图表进行交易」「只探讨技术面，不掰扯基本面」，但实际上大量使用持仓量博弈、逼仓预期、期现基差和外盘宏观（原油、美元）。更准确的理解是：<b>以K线定方向和时机，用持仓量、交割规则和外盘来筛选品种和管理风险</b>。</div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2><span class="no">04</span>技术分析一：多周期体系</h2>
+  <p class="sec-sub">多周期配合是他整套技术的骨架：「通常大周期看趋势、位置，入场工作要放在小周期上。」他称之为「高维认知、低维执行」，也就是降维打击。</p>
+
+  <h3>4.1 四层周期分工</h3>
+  <div class="tbl"><table>
+    <tr><th>周期</th><th>作用</th><th>原文依据</th></tr>
+    <tr><td><b>月线 / 周线</b></td><td>大势和关键支撑阻力。周线信号要提前 1–3 周预期和跟踪</td><td>「周线二买的信号用了 3 周时间才得以证实」</td></tr>
+    <tr><td><b>日线</b></td><td>方向、关键位置、持仓的大背景。日线以上的趋势要按日线持仓，才可能赚到 10 倍以上</td><td>「至少要日周线级别的周期才能算大周期」</td></tr>
+    <tr><td><b>1 小时</b></td><td><b>交易主周期</b>：看形态、找一买二买、做持仓依据、移动止损</td><td>「1 小时为交易进场的主周期」「按 1 小时趋势持仓」</td></tr>
+    <tr><td><b>5 分钟</b></td><td>精确入场：假摔、突破K、小平台，把止损压到几个点</td><td>「我选择在 5 分钟周期上入场」</td></tr>
+    <tr><td>1 分钟</td><td>只在逼仓末段、交割前最后时刻盯盘出场时使用</td><td>豆粕 2301 最后一小时切到 5 分钟和 1 分钟平仓</td></tr>
+  </table></div>
+  <p>早期（2022 年）他也用 30 分钟和 60 分钟做波段：「在 30 分和 60 分的周期上去做一波趋势，盈亏比也是非常合理的。」日线以上的入场止损太大，「不符合我的交易风格」，所以总是下沉到小周期入场。</p>
+
+  <h3>4.2 周期配合的规则</h3>
+  <ol class="steps">
+    <li><b>小周期服从大周期。</b>先看大周期再看小周期，顺序不能乱。「通常大周期不好的时候，小周期上的信号都走不远。」</li>
+    <li><b>周期矛盾时不做。</b>日线和周线方向不一致，比如日线偏空但周线在支撑位，是最容易亏钱的时候：「周期矛盾的时候也是最容易亏钱的时候，这个时候最好不做，等到日周线形成共振的时候做成功率更高。」</li>
+    <li><b>最好的入场是两个大周期同时有做多逻辑。</b>周线是多头，还要等日线也出现买点：「盘面上有两个大周期的做多逻辑同时存在的时候才是最好的入场时机。」只有小时线多头，「只能算是日线的反弹，不用猴急」。</li>
+    <li><b>多周期共振要特别重视，只做一个方向。</b>日、周、月同为多头即为共振；「当小时线全是多头的时候，就对比日线；当日线全是多头的时候，就对比周线；当周线都全是多头的时候，恭喜你，超级大牛市已经来临了。」</li>
+    <li><b>进出场周期保持一致。</b>1 小时信号入场的单子，持仓和出场也以 1 小时为准；不被小周期的反向波动干扰，到关键位再用小周期确认是否出场。「入场是考验技术，持仓是考验内功。」</li>
+    <li><b>级别会扩大。</b>小时线趋势可能扩大成日线，再扩大成周线，持仓也随之看大。「行情能走多远，重点在于趋势级别能不能扩大。」</li>
+    <li><b>拿不住单子时，把周期看大。</b>「是因为你离市场太近，周期看得太小。」</li>
+  </ol>
+
+  <h3>4.3 周期矛盾的处理框架（螺纹案例，2023-05-14）</h3>
+  <p>他说：「所谓取舍，就是要确定交易主周期。」面对日线偏空、周线在支撑位的矛盾，先选定一个主周期，再按对应逻辑操作：</p>
+  <div class="tbl"><table>
+    <tr><th>选项</th><th>主周期</th><th>操作</th></tr>
+    <tr><td>A</td><td>日线逻辑</td><td>等反弹到日线中轨或近期高点，在 1 小时区间上沿出现滞涨后做空</td></tr>
+    <tr><td>B</td><td>周线逻辑</td><td>在周线布林下轨附近，等 1 小时区间下沿止跌后做多</td></tr>
+    <tr><td>C</td><td>两者兼顾</td><td>高空低多，在区间两端各做一次</td></tr>
+    <tr><td>D</td><td>—</td><td>观望，等日周共振</td></tr>
+  </table></div>
+  <div class="note"><span class="tag t-add">补充</span>这一框架与 Alexander Elder 的「三重滤网」思路一致：第一层（周线）决定允许做哪一边，第二层（日线）找逆向回调，第三层（小时线）找入场触发。可以把它写成硬规则：<b>周线方向 = 交易方向；日线回调到位 = 准备区；小时线出现买点 = 触发；三层中任何一层反对，仓位减半或不做。</b></div>
+  <p>「左侧」「右侧」也是相对的：「单周期上肉眼可见的左侧，或许正是多周期上另外一个周期的右侧。」他常被质疑逆势或左侧进场，他的解释就是多周期结合。</p>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <h2><span class="no">05</span>技术分析二：大盘滤网（文华指数 + 外盘）</h2>
+  <p class="sec-sub">他判断大势的第一步永远是看文华商品指数。「趋势形成代表了市场上大多数品种的方向。」同时用原油和美元指数给内盘定基调。</p>
+  <div class="tbl"><table>
+    <tr><th>文华指数状态</th><th>作者的应对</th><th>原文</th></tr>
+    <tr><td>日线、周线同步向上突破（多周期多头共振）</td><td>全面进攻，「寻找强势的多头品种顺势做多是上上策」。周线级别多头一旦形成，「至少会持续几个月」</td><td>「文华指数日周线同步向上突破，意味着多周期多头趋势共振形成」</td></tr>
+    <tr><td>周线、月线多头，但日线震荡</td><td>很难做，只做小周期波段，或等待</td><td>「很难做」</td></tr>
+    <tr><td>日线高位区间震荡</td><td>多空不宜，等待；板块分化，只剩小周期机会</td><td>「多空不宜」</td></tr>
+    <tr><td>日线转空头</td><td>停止做多，「逢反弹不动做空才是上策」，不追空</td><td>「短时间看不到做多的机会」</td></tr>
+    <tr><td>日线上穿布林中轨和近期反弹高点</td><td>空头趋势转为震荡</td><td>「标志着空头趋势行情正式转变为震荡行情」</td></tr>
+    <tr><td>日周矛盾 / 大盘无趋势</td><td>不大举进攻，轻仓保持盘感或空仓；降低收益预期</td><td>「在大盘没有趋势的情况下，商品各走各的逻辑，不具备赚大钱的基础」</td></tr>
+    <tr><td>大盘没有趋势特征时</td><td>按位置决定方向</td><td>「高位慎做多，低位不做空」</td></tr>
+  </table></div>
+  <div class="grid2">
+    <div class="card"><b>外盘定基调</b><ul>
+      <li>内盘没有定价权、交易时间不连续，要用外盘给内盘定基调。「原油涨，万物涨。」</li>
+      <li>例如：原油周线回调到 95 美元关口支撑，就预期内盘恢复上涨。</li>
+      <li>美元指数影响金银和有色；美元的规律是「买预期卖事实」。</li>
+      <li>白银这类国内没有定价权的品种，要盯着外盘找建仓点。</li>
+      <li>每天的流程从浏览外盘开始：原油、美元、黄金。</li>
+    </ul></div>
+    <div class="card"><b>用指数做复盘基准</b><ul>
+      <li>把自己的资金曲线和文华指数放在一起对比。理想状态是：「文华下跌我横盘，文华横盘我小涨，文华小涨我大涨。」</li>
+      <li>用文华的资金流入数据找龙头，例如 PTA 单品种的资金流入超过了整个文华指数，纯碱占文华 15 亿流入中的 12 亿。</li>
+      <li>他还总结过一条经验：2022 年指数真正的共振趋势只有两波（多头涨 20.6%，空头跌 20.7%），每年第一个月常有一小波趋势。</li>
+    </ul></div>
+  </div>
+  <div class="note"><span class="tag t-add">补充</span>可以把「大盘滤网」写成一个三档开关，每天开盘前判定一次：<b>进攻档</b>（指数日周同向，且价格在日线布林中轨同侧）：正常仓位；<b>防守档</b>（日周矛盾或日线在中轨附近反复）：单笔风险减半，只做同方向最强品种；<b>休息档</b>（日线和周线都反向，或者急涨急跌后放天量）：不开新仓。注意文华指数是加权指数，不能直接交易，单个品种仍以自己的结构为准；他自己也提醒过，指数日线震荡时，盘面可能已有十几个品种走出了日线多头。</div>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <h2><span class="no">06</span>技术分析三：趋势判断、形态与指标</h2>
+
+  <h3>6.1 趋势的定义：道氏理论</h3>
+  <p>上升趋势是一系列抬高的峰和谷，下降趋势相反；至少需要两个以上的高点和低点。转势看近期K线的整体方向，以及最近两个高低点的变化。「不破不立，破而后立」：没有突破震荡区间，就只能按震荡对待。</p>
+
+  <h3>6.2 他用到的指标和工具</h3>
+  <div class="tbl"><table>
+    <tr><th>工具</th><th>用法</th></tr>
+    <tr><td><b>布林带</b>（主要指标）</td><td>1 小时布林中轨作为持仓防守线和移动止损依据；中轨之上回踩产生二买；日线在中轨下方为弱势；周线布林下轨作为震荡低吸区；5 分钟中轨走平是滞涨信号；文华指数日线上穿中轨是转势信号</td></tr>
+    <tr><td><b>均线</b>（葛兰威尔八大法则）</td><td>一买、二买的理论来源，作者「在此基础上略有改良」，配合自己的指标使用，具体参数没有公开</td></tr>
+    <tr><td>MACD 背离</td><td>小时底背离配合多周期对比可以确认底部；小时顶背离「只是一个预警信号而已」，不作为主要出场依据</td></tr>
+    <tr><td>缺口</td><td>强势行情不回补，或者刚好回补缺口；跌破缺口就转弱。缺口可以作为止损依托</td></tr>
+    <tr><td>乖离</td><td>短期急涨，日线和 1 小时同时高位乖离，代表动能衰竭，等乖离修复后再找机会</td></tr>
+    <tr><td>重心上移</td><td>1 小时虽然震荡，但重心不断上移，就偏多</td></tr>
+  </table></div>
+
+  <h3>6.3 形态</h3>
+  <ul>
+    <li><b>底部反转：</b>双底、三底、头肩底（「属于典型的反转形态之一，确定性非常高」）、日线晨星。作者只做二底、三底，不做大底。</li>
+    <li><b>中继：</b>上升三角形、箱体（他称为「空中加油」或中枢）、N 字结构。一个完整的趋势由若干段流畅趋势和若干段震荡箱体组成。</li>
+    <li><b>见顶：</b>头肩顶右肩、「次高点」（不再创新高）、技术上出现不符合预期的形态结构。</li>
+    <li><b>形态要看位置：</b>「同样的形态放在不同的位置，就会有不同的意义。」不是所有压力位都能做空，也不是所有支撑位都能做多。</li>
+  </ul>
+
+  <h3>6.4 趋势的三个阶段：鱼头、鱼身、鱼尾</h3>
+  <p>他用棉花 2022 年的空头趋势举例：鱼头 28 天跌 2000 点，鱼身 13 天跌 3800 点，鱼尾 11 天跌 4200 点，最后在鱼尾放出天量见底。<b>趋势越到后期越快，但也越接近结束。</b>他的目标是「既重价，又重势」：「不光要吃鱼身，若可以从鱼头开始介入，则更有价格优势。」</p>
+
+  <h3>6.5 空头衰竭转多的四步判定（铁矿石 2309，2023-06）</h3>
+  <ol class="steps">
+    <li><b>预警：</b>日线收阳，不再创新低。「正常的空头趋势不再创新低，就要引起重视。」</li>
+    <li><b>结构转变：</b>日线向上突破前高，形成多头形态结构。空头结束，大概率进入震荡。</li>
+    <li><b>二次探底：</b>回踩前低附近收小阳，形成二底或三底。</li>
+    <li><b>确认：</b>出现假摔后的大阳线，一根就收复两天的跌幅，高度确认底部。随后日线形成上升 N 字，1 小时出现二买。</li>
+  </ol>
+  <p>强势品种的调整特征：「像纯碱、玻璃、铁矿这类强势品种，调整上都是浅回调或者横盘调整。」大盘回调时横盘不跌，就是强势。</p>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2><span class="no">07</span>技术分析四：量价、持仓量与逼仓</h2>
+  <p class="sec-sub">「关键位置资金是最聪明的，有资金进来的地方就会有行情。」持仓量是期货独有的信息，作者用得很多。</p>
+  <div class="tbl"><table>
+    <tr><th>价格</th><th>持仓量</th><th>含义</th><th>作者的结论</th></tr>
+    <tr><td>涨</td><td>增</td><td>多头开仓，增量博弈</td><td>动能足；低位增仓放量大涨，容易走出趋势大行情</td></tr>
+    <tr><td>涨</td><td>减</td><td>空头平仓</td><td>「减仓上涨不如增仓上涨的动能大」；空方减仓上行才算空头投降</td></tr>
+    <tr><td>跌</td><td>增</td><td>空头开仓</td><td>动能足；高位增仓放量大跌，容易走出趋势大行情</td></tr>
+    <tr><td>跌</td><td>减</td><td>多头平仓</td><td>多方减仓下行才算多头离场；减仓放量调整时应平仓</td></tr>
+  </table></div>
+  <div class="grid2">
+    <div class="card"><b>见顶规则</b><ul>
+      <li><b>「天量天价」</b>是危险信号。他引用《华尔街幽灵》规则三：放天量后的三个交易日内是最佳出场时机，之后看是否减仓下行。他自己更激进，常常在天量当天就出场。</li>
+      <li>案例：白糖 05 从 5890 起 10 天拉升 453 点，持仓从 42.3 万手增到 56.6 万手，成交量 82.3 万手创天量，随后进入减仓下行。</li>
+      <li>「在持仓量没有下降之前，不要着急空」：只要还在增仓，就说明「未分胜负」，没有见顶特征。</li>
+      <li>放量加上日内大幅减仓，代表筹码交换完成、炒作结束。</li>
+    </ul></div>
+    <div class="card"><b>逼仓与期现逻辑</b><ul>
+      <li><b>现货逻辑和期货预期是两回事：</b>基本面分析本质上是现货逻辑，适用于主力合约临近交割前约一个半月；新主力合约阶段由投机资金主导预期行情，交割前由产业资金主导期现回归。</li>
+      <li><b>逼仓候选：</b>临近交割、老仓持仓大、期货大幅贴水现货。他做过的有豆粕 2301 和 2309、纯碱 2310、苯乙烯、欧线、氧化铝近月。「只要有逼仓的可能，就上手搞一把。」</li>
+      <li>逼仓单的目标价参考现货价格（期现回归）。</li>
+      <li>但对「被重点呵护的品种」预期不能太高。</li>
+    </ul></div>
+  </div>
+  <p>其他盘口细节：当前价等于买一价为空头主动，等于卖一价为多头主动；增仓突破、持仓创历史新高，说明多空博弈加剧，是重点关注信号。</p>
+  <div class="warn"><span class="tag t-warn">警示</span>逼仓行情只发生在临近交割的近月合约上。自然人客户一般不能进入交割月，交易所还会逐步提高保证金、限制持仓，流动性也会变差，滑点很大。他本人也有过棉花一单滑点 100 多点、损失惨重的经历。参与近月逼仓必须提前确认平仓期限，并大幅降低仓位。</div>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <h2><span class="no">08</span>入场体系</h2>
+  <p class="sec-sub">他说：「真正一次出手就成功的入场点，就是一买点和二买点。」所有入场方式都围绕「起爆点」展开：买进去就涨，一根K线脱离成本，止损极小。</p>
+
+  <h3>8.1 一买、二买、三买（原文定义）</h3>
+  <div class="tbl"><table>
+    <tr><th>买点</th><th>定义</th><th>优点</th><th>缺点</th><th>用途</th></tr>
+    <tr><td><b>一买</b></td><td>均线由降走平，价格从均线下方上穿形成金叉。作者放宽为「处于均线下方的买点统称为一买」，即多空转折、即将变盘的区域。他做的是<b>相对底（二底、三底），不是绝对底</b></td><td>重价，有价格优势，盈亏比巨大</td><td>试错多，「十次中可能只对一次，损耗太大」</td><td><b>建底仓</b></td></tr>
+    <tr><td><b>二买</b></td><td>价格持续上涨并远离均线，均线也开始上升；K线回调到均线上方未破，受支撑再起，即「回调不破均线」。他常用「多头趋势回踩中轨」来描述</td><td>重势，顺势，成功率高，止损明确</td><td>进场偏晚，行情稍不流畅就容易被调整扫出</td><td><b>浮盈加仓</b>（也可新开仓）</td></tr>
+    <tr><td>三买</td><td>葛兰威尔八法中的第三个买点</td><td>优势不大</td><td>—</td><td>只适合保守加仓</td></tr>
+  </table></div>
+  <blockquote>一买有价格优势，可以建底仓；二买有顺势优势，可以浮盈加仓；三买优势不大，只适合保守加仓。如果错过了这几个最佳买点，在其它任何位置进场的单子都不具备太多优势。<cite>2022-04-08</cite></blockquote>
+  <p>他给新手的建议是：「只研究好一个买点，并在使用过程中达到炉火纯青的地步，那么你就可以立于不败之地了。」二买最容易学，「依葫芦画瓢都可以学会」。他特别提醒，不懂底层逻辑、单纯模仿一买二买，会变成「四不像」。</p>
+
+  <h3>8.2 一买、二买的可执行定义 <span class="tag t-add">补充</span></h3>
+  <p>作者没有公开均线参数和他自己的指标，以下用布林带（20, 2），即中轨等于 MA20，给出一个可以回测的近似版本：</p>
+  <div class="tbl"><table>
+    <tr><th>买点</th><th>背景条件（日线 / 周线）</th><th>1 小时触发条件</th><th>5 分钟入场与止损</th></tr>
+    <tr><td>一买</td><td>日线不再创新低，或者到达周线支撑；大盘不处于休息档</td><td>价格在中轨下方形成二底或三底（第二个底不低于第一个底的 0.5 倍 ATR），随后收盘站上中轨，中轨由降走平</td><td>5 分钟出现假摔或突破K时入场；止损放在二底或三底的低点下方 1–2 跳</td></tr>
+    <tr><td>二买</td><td>日线多头（价格在日线中轨上方，中轨上行）</td><td>价格远离中轨后回调，最低价触及或接近中轨但收盘不破，下一根收阳且高于前一根高点</td><td>5 分钟出现小平台突破时入场；止损放在回调低点下方；止损过大就放弃</td></tr>
+  </table></div>
+
+  <h3>8.3 假摔：另类的起爆点</h3>
+  <div class="card">
+    <p><b>前提：</b>大趋势是多头，行情处在震荡箱体（空中加油）里，或者在关键支撑上的小平台。</p>
+    <p><b>信号：</b>K线向下打穿箱体或平台，然后在极短时间内快速拉回箱内。</p>
+    <p><b>操作：</b>「这个时候我们就可以直接下手」，第一时间建仓，止损放在假摔低点或箱体下沿之外。「通常假摔后的行情拉起来会非常快，所以进场要非常迅速。」</p>
+    <p><b>逻辑：</b>这正是「震荡中的突破当假突破」的反向应用：向下突破失败，等于多头确认。作者称它是自己「经典入场手法之一」，在纯碱 2301、铁矿石 2309 等案例中反复使用。</p>
+  </div>
+
+  <h3>8.4 起爆点：量、价、时、空</h3>
+  <p>「入场要入在起爆点，需要量、价、时、空几大要素同时满足条件。」<b>价格</b>到了关键位，<b>空间</b>上离目标足够远，<b>时间</b>上调整够久（周线信号常需要 1–3 周证实），<b>成交量和持仓量</b>出现资金入场迹象。「价格和空间到了，但时间没到，就不会起爆。」理想的起爆点是：「买进去就涨，盈亏比巨大」「几小时不脱离成本就不舒服。」</p>
+
+  <h3>8.5 其他入场方式</h3>
+  <div class="tbl"><table>
+    <tr><th>方式</th><th>作者的做法</th></tr>
+    <tr><td>回调到关键支撑</td><td>「多头趋势回调到关键支撑位就大胆做多」，但不在下跌的K线上接刀：要等 1 小时连续两根阳线、低点重心上移再入</td></tr>
+    <tr><td>5 分钟突破K</td><td>5 分钟二买的止损太大时放弃，改用标志性突破K入场，止损放在这根K线下方（菜油案例，止损约 17 点）</td></tr>
+    <tr><td>突破追单</td><td>「不喜欢做突破」，只在强势品种加上建仓风口时轻仓做</td></tr>
+    <tr><td>震荡区间下沿</td><td>震荡行情用偏左侧手法，在区间下沿低吸；「把震荡行情当趋势做」：按大周期定方向，用震荡手法入场</td></tr>
+    <tr><td>重大数据前埋伏</td><td>美联储加息前几天埋伏底仓，「万一行情有利也有底仓，未来才有加仓的底气」</td></tr>
+    <tr><td>做空</td><td>逢反弹做空，不追空；做空要选最弱的品种</td></tr>
+    <tr><td>期权替代</td><td>2024 年后，期货位置不好时用期权替代：「商品期货的最佳入场点也是期权的最佳入场点」</td></tr>
+  </table></div>
+  <p><b>抄底的上中下策：</b>「上策：上行通道做多；中策：震荡区间做多；下策：下行通道做多。」以及「既然我不是神，那么就舍弃大底，专注二底、三底会更有意义。」</p>
+
+  <h3>8.6 入场流程与过滤条件</h3>
+  <p>标准流程：<b>先有预期 → 等待预期被证实 → 入场 → 持仓（止损）→ 出场。</b>「预期证实就干，不符合预期就放弃。」开仓信号都在K线收线后确认。</p>
+  <div class="grid2">
+    <div class="card"><b>不做的情况</b><ul class="check">
+      <li>没有极好的进场和防守位置：高位、临近前高、「鸡肋区域」</li>
+      <li>盈亏比不合适、没法快速把仓位加上去的行情</li>
+      <li>大周期没有配合，或者整体氛围差</li>
+      <li>周期矛盾</li>
+      <li>品种不在交易计划内</li>
+      <li>大周期多头时的小级别逆势信号（「参与了就会打脸，疼」）</li>
+      <li>突发消息引起的情绪性涨跌停</li>
+      <li>节后第一天、大幅跳空后（技术面短期失效）</li>
+      <li>错过了最佳买点（「错过之后我也不会进场」）</li>
+    </ul></div>
+    <div class="card"><b>关键位置的试错跟踪</b>
+      <p>「好的买点是试出来的。」关键位置可能启动时就要试错，时机不到时价格会在成本附近来回，这时用毛泽东《中国革命战争的战略问题》里的战略退却思想应对：「敌进我退，敌驻我扰，敌疲我打，敌退我追。」</p>
+      <p>「一旦盯死它，哪怕再不好入场，进 1、2、3、4 次总能进场吧。」沪银的案例是：在关键位等了 2 天，当天两次试错后拿下。</p>
+      <p>同时：「建仓的窗口期就是趋势的起点站，如果起点站不上车，未来就更不好上车了。」第一阶段没上车，就耐心等第二阶段。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <h2><span class="no">09</span>止损</h2>
+  <p class="sec-sub">「看错方向可以原谅，选错品种可以原谅，但不设止损无法原谅。」</p>
+  <div class="tbl"><table>
+    <tr><th>规则</th><th>内容</th></tr>
+    <tr><td><b>单单带止损</b></td><td>开仓前算好止损，开仓后马上带上，「从来就没有被套的情况发生」。绝不扛单。他把失败归结为三点：不设止损、追单、死扛</td></tr>
+    <tr><td><b>额度</b></td><td>每次止损控制在本金的 1%–2%。100 万本金每次亏 1% 是 1 万，要连续失败 100 次才会亏光；如果每次亏 5%，连续 20 次就亏光了</td></tr>
+    <tr><td><b>位置</b></td><td>基于客观技术位：关键支撑下方、突破K下方、小时支撑平台下沿、缺口处、箱体下沿外。再根据止损距离计算手数</td></tr>
+    <tr><td><b>幅度</b></td><td>极小：铁矿石 3 点、2.5 点、4 点；白糖 10 点、14 点；豆粕 15 点；菜油 17 点；纯碱最大亏损不超过 10 点。极简版本是「一根K线做止损，当破掉这根K线就走」</td></tr>
+    <tr><td><b>严进宽出</b></td><td>「对入场点的要求非常精细，对出场点的要求相对粗糙。」</td></tr>
+    <tr><td><b>保本时机</b></td><td>「只有行情在创出新高并成功站稳这个平台，才是移动止损的条件。」移到成本线太早，容易被误伤</td></tr>
+    <tr><td><b>不心存侥幸</b></td><td>跌破关键支撑立即止损。棕榈油跌破小时支撑没有止损，次日开盘才跑，亏了 250 点；如果继续侥幸，「止损扩大了 4000 点」</td></tr>
+    <tr><td><b>抢跑</b></td><td>外盘大跌、预期内盘低开时，在集合竞价阶段（日盘约 8:55，夜盘约 20:55）用跌停价或对手价挂平仓单，按开盘价成交。「就算是要跑路，我们也要在规则范围内抢跑。」</td></tr>
+    <tr><td><b>账户级止损</b></td><td>引用《期货大作手风云录》的「四分之一制度」：投机资金亏损超过 30% 就停止交易、反思</td></tr>
+    <tr><td><b>加仓单</b></td><td>「加仓的该损则损」，加仓单同样有止损</td></tr>
+  </table></div>
+  <div class="warn"><span class="tag t-warn">警示</span>极小止损和「误伤」是一对矛盾，作者自己也反复撞上：沪镍 2022 年 9 月四次起爆点入场，一次被小止损误伤，两次利润回撤 70%，总体没有赚钱。他也反思：「一定要给单子一定的容错范围，如果止损太小，就容易被误伤。」而他师父的理念恰恰是「轻仓顺势宽止损」。<span class="tag t-add">补充</span>可以设一个下限：止损距离不小于入场周期 ATR(14) 的 1 倍，并且避开整数关口和明显的前高前低；止损小于这个下限时，宁可在更大一级周期上找入场点。</div>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <h2><span class="no">10</span>仓位管理与浮盈加仓</h2>
+  <p class="sec-sub">「要想实现暴利，必然需要仓位足够大、空间足够大这两个条件。其中空间是我们无法确定的，我们唯一能做到的就是把仓位加上去。」</p>
+
+  <h3>10.1 双规则定手数（原文，2022-05-11）</h3>
+  <div class="formula">规则①：单笔止损 ≤ 本金 1%（最多 2%）
+规则②：单品种保证金 ≤ 总资金 30%
+手数 = min( 规则①算出的手数, 规则②算出的手数 )
+
+作者的例子（本金 100 万）：
+  棕榈油：技术止损 50 点 × 10 吨 = 每手风险 500 元 → 规则① 最多 20 手
+  螺纹钢：技术止损 10 点 × 10 吨 = 每手风险 100 元 → 规则① 可开 100 手
+          但 100 手的保证金远超 30% → 按规则② 只开三成仓，「留下 7 成仓给其它品种」</div>
+  <p>组合层面：「把资金押注在 3 个品种上进行持仓，每个品种 30% 左右的仓位分配，这样就算是其中一两个品种走不出来，最终有一个能走出来就是正收益。」「最多只能干 3 个品种，同时干 4 个的情况都很少。」后期他也说过 3–5 个品种，同板块只选最强的，去弱留强。</p>
+  <div class="warn"><span class="tag t-warn">警示</span>3 个品种各 30% 保证金，意味着总保证金占用接近 90%。国内期货保证金率通常在 8%–15%，这相当于 6–10 倍的名义杠杆。一旦遇到交易所提保、连续涨跌停或夜盘跳空，就有被强平的风险。他自己也提到要「预留资金应对交易所提保」。<span class="tag t-add">补充</span>建议另加两条：<b>总保证金占用 ≤ 50%；同时持仓的总止损风险 ≤ 本金 5%–6%</b>，高度相关的品种（例如黑色系、油脂）合并计算。</div>
+
+  <h3>10.2 底仓 + 浮盈加仓</h3>
+  <p>流程：<b>行情初期轻仓试错（错了损，对了拿）→ 浮盈证明你做对了 → 浮盈加仓，把轻仓变成重仓 → 趋势结束后回到轻仓试错。</b>理论来源是《华尔街幽灵》的规则一（试错）和规则二（加仓），作者说书里「只讲了基本理论，并没有讲具体方法和细节」，而他是从师父那里学到实际做法的。</p>
+  <blockquote>只有在正确的头寸上利用浮盈加仓，才能保证在风险不扩大的情况下赚到大钱。底仓不是为了赚钱的，底仓是为了日后浮盈加仓的。<cite>2023-02-23 / 2023-07-05</cite></blockquote>
+  <div class="tbl"><table>
+    <tr><th></th><th>快加仓</th><th>慢加仓</th></tr>
+    <tr><td>在哪里实现</td><td>单周期、小范围内</td><td>多周期</td></tr>
+    <tr><td>做法</td><td>底仓获利后，「在行情发展和延续的过程中快速加仓 1–3 次，短期之内就把仓位加上去」</td><td>小周期入场后，「把视线转移到大周期上来，等大周期上出现加仓的技术特征再加仓」</td></tr>
+    <tr><td>难度</td><td>对盘感、技术、应变能力要求极高，「一旦决策失误，会适得其反」</td><td>「相对而言，这种加仓难度低得多」</td></tr>
+    <tr><td>例子</td><td>豆粕 2309「小周期快加仓」；纯碱 2309 建仓后两次加仓，综合成本只上移 3 点；师父在白银、白糖上多次快加仓，「一波行情的空间做出了两波行情的利润」</td><td>铁矿石「一次底仓，两次加仓」；二买浮盈加仓、三买保守加仓</td></tr>
+  </table></div>
+  <p>加仓点的选择：二买（回调不破均线）、有效突破关键位（例如纯碱突破 3000）、回踩确认（「别人的出场点正好是我的加仓点」）。<b>不加仓的情况：</b>加速赶顶时「加仓是不可能加仓的，跑路倒是有可能会考虑一下」；小时线调整看起来像加仓特征，但「综合判定不宜加仓」。他也提醒：加减仓「使用不好，反而会失去底仓优势」。</p>
+
+  <h3>10.3 加仓的风险计算 <span class="tag t-add">补充</span></h3>
+  <p>作者说加仓「有很多技术细节和止损机制进行配合，本节略过」。下面用通行的金字塔加仓规则补上：</p>
+  <div class="formula">原则：每次加仓后，整笔头寸在新止损位的总亏损 ≤ 初始计划风险（1R），最好 ≤ 0（保本）
+
+例：螺纹钢，底仓 10 手 @3500，初始止损 3485（15 点 × 10 吨 × 10 手 = 1500 元 = 1R）
+  价格涨到 3540，二买信号出现，止损上移到 3520（回调低点下方）
+  加仓 6 手 @3540：
+    底仓在 3520 止损：+20 × 10 × 10 = +2000 元
+    加仓在 3520 止损：−20 × 10 × 6  = −1200 元
+    合计：+800 元 → 加仓后最坏情况仍然盈利，加仓成立
+  再涨到 3600，止损上移到 3575，可以再加 3–4 手，规则相同
+
+递减原则：加仓量 ≤ 上一笔（如 10 → 6 → 3），越到后面越少，避免成本被拉高</div>
+  <div class="note">「快加仓」最大的风险是在同一个小周期里连续加 1–3 次，导致平均成本迅速靠近现价，一次正常回调就打回成本，甚至亏损。用上面的公式逐笔检查，就能把「凭盘感加仓」变成可以执行的规则。</div>
+
+  <h3>10.4 资金层面的规则</h3>
+  <div class="grid2">
+    <div class="card"><b>盈利出金</b><ul>
+      <li>阶段性大盈利后，把盈利全部出金，只留原始本金继续交易，防止贪婪和膨胀。例如 2022 年 1–4 月做到 6 倍后，判断指数高位震荡，就把盈利全部转出。</li>
+      <li>「大赚之后一定要出金，大亏之后一定要休息。」</li>
+      <li>「直到你的资金体量扩大两三倍，你才能加大交易头寸的规模。」刚开始赚钱就加大头寸，是普通人最常见的错误。</li>
+      <li>资金体量每上升一个数量级，策略和手法都要优化，追求稳健而不是暴利。</li>
+    </ul></div>
+    <div class="card"><b>四分之一制度</b><p>引自《期货大作手风云录》（田方清），本金分成四份：</p><ul>
+      <li>1 份留作生活费，1 份做期货，2 份放国债或定期存款。</li>
+      <li>期货账户亏损超过 30%，停止交易、反思，再从备用资金补入 1/4。</li>
+      <li>期货账户达到总资产一半时，出金 50%。</li>
+    </ul></div>
+    <div class="card"><b>用横盘代替回撤</b><p>一轮行情结束后主动停手，空仓休整，「用资金曲线的横盘替代回撤」。资金曲线太陡时，也主动空仓几天修复。没有自己的行情，就让曲线横着走。</p></div>
+    <div class="card"><b>亏损期的处理</b><p>「亏损的时候我们要减少单量、降低频率，尽可能的少亏点。」「只要能做到连续亏损的时候少亏，持续盈利的时候多赚。」震荡期降频降仓试错，只为保持盘感；长时间完全空仓会「颓废失去盘感」。</p></div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section id="s11">
+  <h2><span class="no">11</span>持仓与出场</h2>
+  <p class="sec-sub">「进场点决定风险，出场点决定利润。」「入场是考验技术，持仓是考验内功。」</p>
+
+  <h3>11.1 持仓的三个阶段</h3>
+  <div class="tbl"><table>
+    <tr><th>阶段</th><th>关注点</th></tr>
+    <tr><td>入场</td><td>趋势、位置、形态结构</td></tr>
+    <tr><td>持仓</td><td>趋势的完整性：以入场主周期为准，不受小周期反向波动干扰</td></tr>
+    <tr><td>出场</td><td>盘口变化、小周期的见顶特征、天量、阻力位</td></tr>
+  </table></div>
+
+  <h3>11.2 移动止损：1 小时布林中轨</h3>
+  <ol class="steps">
+    <li>入场后止损先放在技术位，不急着移动。</li>
+    <li>行情创出新高，并站稳新平台后，才把止损移到成本价（保本损）。</li>
+    <li>之后以 1 小时布林中轨作为防守线，或者沿着小时平台下沿、缺口逐步上移：「我们就一步步向上移动止损线，直到趋势结束为止。」</li>
+    <li>跌破中轨就被动出场。如果趋势没有结束，可以按原价重新入场：铁矿石 786 平仓，两个小时后在 786 以三买再次入场。</li>
+    <li>二次入场的利润较少时，「守住成本，用小浮盈去赌未来的行情」。</li>
+  </ol>
+
+  <h3>11.3 主动出场 + 被动出场（花生案例设计，2022-05-18）</h3>
+  <div class="card">
+    <p><b>警觉信号：</b>短期急涨、日线和 1 小时高位乖离、1 小时收阴，三个同时出现，说明上涨动能衰竭。「滞涨不代表它不涨。」</p>
+    <p><b>到 5 分钟上设计出场路线：</b>上涨放缓，形成支撑平台，布林中轨走平。</p>
+    <p><b>主动出场 50%：</b>行情不创新高或者出现假突破，就主动平掉一半。</p>
+    <p><b>被动出场 50%：</b>剩下一半的止损移到平台下方，跌破平台就被动出场。</p>
+    <p>他的解释：主动走可能错过后面的行情，被动走又容易让利润大幅回撤，「怎么选择都会有遗憾」，两者结合可以让综合平仓价「达到比较理想的状态」。</p>
+  </div>
+
+  <h3>11.4 其他出场信号</h3>
+  <ul>
+    <li><b>天量：</b>天量天价当天出场，或者天量后三个交易日内出完。</li>
+    <li><b>阻力位 + 滞涨：</b>日线阻力位遇到 1 小时滞涨就走；日线震荡加压力位加小时背离加缺口，先出场。</li>
+    <li><b>目标位：</b>技术前高、周线压力、震荡区间上沿；逼仓单看现货价格。</li>
+    <li><b>不追求最高点：</b>「一波 1000 点的行情有人吃 100 点就跑了，有人想着把 1000 点都吃完，而我，吃 700 点就够了。」目标是吃到 70%–80%。</li>
+    <li><b>不接受利润大幅回撤：</b>「绝不要让赚钱的单子亏钱出场。」</li>
+    <li><b>日线趋势走坏：</b>清仓，短期内不再碰这个品种。</li>
+  </ul>
+
+  <h3>11.5 「抱单」还是「当波段做」</h3>
+  <div class="grid2">
+    <div class="card"><b>抱单派说法</b><ul>
+      <li>「趋势在，单就在。」不断推进止损，让止损变成止盈。</li>
+      <li>「形态结构没有走坏的单子就要好好抱着，千万不要轻易平仓。」</li>
+      <li>「1000 个点的行情只吃到了 100 点，我认为也是失败。」</li>
+      <li>「在趋势交易中，持仓时间直接决定了盈亏比。」</li>
+      <li>师父：「格局要大，对趋势行情要充满想象力。」</li>
+    </ul></div>
+    <div class="card"><b>波段派说法</b><ul>
+      <li>「没有大趋势行情就按波段出场，不接受大幅回撤，把趋势行情当波段做。」师父称之为「把方便面扯直了吃」。</li>
+      <li>「支撑进，高位衰竭主动跑。」</li>
+      <li>「就算是趋势行情，也得按波段持仓才能真正赚到钱。」</li>
+      <li>「有时候太大格局就会大钱变小钱」：沪银最高浮盈 950 点，回撤后只拿到 405 点。</li>
+    </ul></div>
+  </div>
+  <div class="note"><span class="tag t-add">补充</span>两种说法在原文里反复交替，作者自己也承认读者会觉得矛盾。沪镍浮盈 50% 没有平仓、最后全部回撤，就是这个矛盾的代价。根据他的上下文，可以整理出一条判定规则：<b>大盘（文华指数）日周共振，并且品种的日线也是趋势时，按「抱单」处理，用 1 小时中轨或日线摆动低点移动止损；否则一律按「波段」处理，用 11.3 节的主动 + 被动出场。</b>开仓前就在交易计划里写明这一单属于哪一类，持仓中不切换。</div>
+
+  <h3>11.6 特殊情况</h3>
+  <div class="tbl"><table>
+    <tr><th>情况</th><th>作者的做法</th></tr>
+    <tr><td>涨停板</td><td>封死涨停就继续持有；有大幅盈利时，在涨停板下方一个价位挂止盈单，一开板就出（师父教的）。教训：沪镍二板开板时第三次挂单才平掉，比最高价少了约 2 万点</td></tr>
+    <tr><td>移仓换月</td><td>只跟主力合约；近月持仓小、流动性差时，即使有逼仓机会也放弃；在回踩确认时把近月单移到远月；投机盘最多持仓到交割月前一个月月末；也会用不同合约分别做底仓和加仓，例如沪银 2412 做底仓、2502 做加仓</td></tr>
+    <tr><td>近强远弱</td><td>近月强于远月时，做多选近月，收益「远远大于远月」</td></tr>
+    <tr><td>长假</td><td>老手常清仓过节。节前评估：顺势、仓位不大、浮盈可观的可以持仓过节，否则清仓。2025 年后变成「绝不持仓过节」</td></tr>
+    <tr><td>节后</td><td>第一天「只看不动，直到找回盘感为止」，大约要 1–3 天，等技术面和情绪修复</td></tr>
+    <tr><td>外盘风险事件</td><td>周末评估后周一紧急避险；「君子不立于危墙之下」；重大数据前锁仓锁利润，之后解锁（来自外汇交易的经验）；盘中风向突变时第一时间清空净多头寸</td></tr>
+  </table></div>
+</section>
+
+<!-- 12 -->
+<section id="s12">
+  <h2><span class="no">12</span>选品种与交易计划</h2>
+  <p class="sec-sub">「复盘的重点在于制定交易计划，筛选出重点品种。」「不在交易计划内的行情是永远也做不到的。」</p>
+
+  <h3>12.1 选品种的漏斗</h3>
+  <ol class="steps">
+    <li><b>外盘：</b>原油、美元、黄金，定内盘基调。</li>
+    <li><b>大盘：</b>文华指数的日、周、月线，判断进攻、防守还是休息。</li>
+    <li><b>板块：</b>「做多肯定是做强势板块，做空做弱势板块。」按板块轮动顺序预判下一个强势板块。</li>
+    <li><b>龙头：</b>「做多做龙头，做空做熊头。」同板块只做最强的一个，「抓大放小」。</li>
+    <li><b>重点池：</b>复盘选出十几个入选品种，其中重中之重 3–4 个；分成第一梯队、第二梯队和替补席。</li>
+  </ol>
+  <div class="tbl"><table>
+    <tr><th>比较维度</th><th>作者的例子</th></tr>
+    <tr><td>周期对比</td><td>淀粉创了历史新高而玉米没有，所以做淀粉</td></tr>
+    <tr><td>趋势形态</td><td>铁矿石日线突破了前高而螺纹、热卷没有，所以铁矿石最强</td></tr>
+    <tr><td>波幅空间</td><td>2021-12-15 以来，郑油、豆油、棕榈油的振幅分别为 2346、2822、4258 点，所以选棕榈油</td></tr>
+    <tr><td>保证金比例与资金回报</td><td>黑色系里按时间、空间、资金占用和综合回报选铁矿石</td></tr>
+    <tr><td>资金流入</td><td>资金流入前三的品种；单品种流入超过文华总流入的品种</td></tr>
+    <tr><td>持仓与逼仓</td><td>增仓突破、持仓创历史新高、临近交割且贴水的近月合约</td></tr>
+    <tr><td>波动属性（后期）</td><td>新品种（氧化铝、欧线、碳酸锂）行情流畅；老明星品种（玻璃、纯碱、铁矿石）波动率下降，「非常鸡肋」。每过几周或几个月重新审视重点标的，「行情最流畅的持续时间也就几个月」</td></tr>
+  </table></div>
+  <p>他还特别强调：远离走势没有规律的「渣男」品种和自己执念的品种（「放下执念，立地成佛！」）；偏好两三天内就能看到效果、不拖泥带水的品种。</p>
+
+  <h3>12.2 交易计划：三句话</h3>
+  <blockquote>总结就三句话：你要买什么、打算怎么买、买完之后怎么办。<cite>2023-08-01，并引用利弗莫尔「计划你的交易，交易你的计划」</cite></blockquote>
+  <div class="tbl"><table>
+    <tr><th>字段 <span class="tag t-add">补充模板</span></th><th>示例（参考作者豆粕 2301 的思路填写）</th></tr>
+    <tr><td><b>买什么</b>：品种和合约</td><td>豆粕 2301（近月）</td></tr>
+    <tr><td>大盘与板块</td><td>文华指数日线震荡偏多；豆粕在油料板块中最强</td></tr>
+    <tr><td>主周期与逻辑</td><td>日线关键支撑 4251 与 1 小时支撑重合；临近交割，期货贴水现货，有逼仓预期</td></tr>
+    <tr><td><b>怎么买</b>：买点和触发</td><td>等 1 小时连续两根阳线、低点重心上移；或者等中轨上方的二买</td></tr>
+    <tr><td>止损</td><td>4251 下方，约 15 点</td></tr>
+    <tr><td>仓位</td><td>按双规则计算，取较小值；底仓占计划仓位的 40%–50%</td></tr>
+    <tr><td><b>买完怎么办</b>：加仓</td><td>二买出现后浮盈加仓，按 10.3 节逐笔检查</td></tr>
+    <tr><td>持仓与移动止损</td><td>持仓看日线；止损沿 1 小时中轨上移</td></tr>
+    <tr><td>目标与出场</td><td>第一目标前高 4450，第二目标现货价 4650；交割前最后时段切到 5 分钟和 1 分钟出场</td></tr>
+    <tr><td>本单类型</td><td>逼仓单（按波段处理，必须在交割月前了结）</td></tr>
+    <tr><td>放弃条件</td><td>跌破 4251；大盘转入休息档</td></tr>
+  </table></div>
+
+  <h3>12.3 复盘节奏</h3>
+  <div class="grid3">
+    <div class="card"><b>每日</b><ul><li>先看外盘</li><li>复盘选出重点品种，排出优先级（例如苯乙烯连续跟踪 1 周，每天都列第一优先）</li><li>写好次日计划</li><li>在K线图上标出进出场点，用来反推执行和心理</li></ul></div>
+    <div class="card"><b>每周</b><ul><li>周末固定格式：美元 → 金银、原油 → 文华指数 → 板块 → 个人策略与重要数据日历</li><li>周K收线，为下周定方向</li><li>周期共振记录表：一眼看出哪里有共振机会</li></ul></div>
+    <div class="card"><b>每月 / 每年</b><ul><li>月度大总结，统计盈利品种数和盈亏比</li><li>年底把资金曲线和文华指数对比，「深刻反思三日」</li><li>收月线、周线、日线时，各周期都要重新梳理</li></ul></div>
+  </div>
+  <div class="note"><span class="tag t-add">补充</span>作者提到每天都要记录「周期共振表」，但没有公布格式。一个简单可用的版本：行是品种，列是「月 / 周 / 日 / 1 小时」，每格填「多 / 空 / 震」；另外加三列：「是否在关键位」「持仓量变化（增 / 减）」「本周优先级」。四个周期中有三个同向，并且处在关键位的品种，进入次日的重点池。</div>
+  <p><b>看盘设置：</b>三屏分工，A 屏看所有合约，B 屏看重点合约，C 屏看即将入场的合约；他认为两屏也够用。多个品种同时出信号时一定要专注，否则「最后可能只买了一个最弱的」。他也吐槽过文华的「先开先平」规则：平仓时会先平掉底仓，打乱成本和止损设置，加仓多的人要注意这一点。</p>
+</section>
+
+<!-- 13 -->
+<section id="s13">
+  <h2><span class="no">13</span>心态与纪律</h2>
+  <p class="sec-sub">「盈利的路有千万条，但是失败的原因就一条——难以控制的人性。」作者自己经历过程序化马丁策略爆亏、负债数百万，他的心态论有很强的切身体会。</p>
+
+  <h3>13.1 成长路径</h3>
+  <div class="tbl"><table>
+    <tr><th>说法</th><th>内容</th></tr>
+    <tr><td>三关</td><td>认知关、执行关、人性关，一关比一关难，走完大约要 5–8 年</td></tr>
+    <tr><td>三年周期</td><td>第一年依葫芦画瓢；第二年频繁交易、周期混乱；第三年学会取舍。「三年必有小成」；「进场三年还不盈利，就是思维出了问题」</td></tr>
+    <tr><td>四个阶段（2026 转文）</td><td>混沌期（「用很小的钱，先把市场长什么样认一遍」）→ 系统期 → 磨合期 → 成长期，至少五六年。「规则可以复制，但能力不可复制」</td></tr>
+    <tr><td>三个境界</td><td>对抗市场（注定失败）→ 顺应市场（开始盈利）→ 引领市场</td></tr>
+    <tr><td>知行三层</td><td>无知、一知半解、真知；「看到 ≠ 知道 ≠ 做到」；「交易难的方面从来都不是技术，而是执行」</td></tr>
+  </table></div>
+
+  <h3>13.2 核心心法</h3>
+  <div class="grid2">
+    <div class="card"><b>耐心：空仓等待 + 持仓等待</b><p>「做期货的耐心，主要体现在两个方面，一是空仓等待，二是持仓等待。」空仓等待更重要：「要想活得久，必须管住手。」「交易要做减法，减到最后就只剩下等待了。」后期的说法是：「当你意识到等待本身就在赚钱的那一刻，等待就不再是煎熬。」</p></div>
+    <div class="card"><b>计划内亏损 vs 计划外亏损</b><p>计划内的亏损是投资的一部分；无计划、情绪化下单的亏损最终会致命。「不遵守规则、没有计划还能获利本身就是极其危险的。」忍不住试单是贪婪，「哪怕亏损在止损范围内也是失误」。</p></div>
+    <div class="card"><b>慢就是快</b><p>师父的话，裱在饭厅里：「慢就是快，快就是慢。」「少就是多，慢就是快。」他说自己什么都能戒，就是戒不掉频繁交易，最后靠搬到师父身边、由师父监管账户才改掉。</p></div>
+    <div class="card"><b>客观战胜主观</b><p>他最大的错误来源是「主观意识战胜了客观分析」：纯碱 2301 已经拉了保本损，却因为「大势空头」的主观想法提前清仓，丢掉一半行情。「一名成熟的交易员不应该主观，而是遵守规则，无条件执行信号。」</p></div>
+    <div class="card"><b>两种自信</b><p>「交易入场之前相信自己的判断，交易入场之后相信自己的规则。」自信不要建立在大佬或权威上。后期的说法：「平庸的交易者用技术交易，顶尖的交易者用信念交易。」</p></div>
+    <div class="card"><b>亏损后的状态管理</b><p>「那些亏掉的钱已经跟你没有任何关系了，你账户的余额才是你当下所拥有的。」「财不入急门，亏了想快速扳回来，只能越亏越多。」师父的第一句话：「除开生死，都是小事。」</p></div>
+  </div>
+
+  <h3>13.3 五种人性弱点（2026，引自付费圈长文）</h3>
+  <div class="tbl"><table>
+    <tr><th>弱点</th><th>在交易中的表现</th><th>对策 <span class="tag t-add">补充</span></th></tr>
+    <tr><td><b>贪</b></td><td>赚了还想赚，最后利润全吐回去</td><td>开仓时写明本单类型和出场规则（11.5 节）；主动 + 被动各 50%</td></tr>
+    <tr><td><b>嗔</b></td><td>亏了生气，想报复市场，加仓硬扛</td><td>单日亏损上限触发就关软件；连续 2 笔止损后休息至少半天</td></tr>
+    <tr><td><b>痴</b></td><td>对某个品种或观点执念不放</td><td>每周重新评估重点池；「放下执念，立地成佛」</td></tr>
+    <tr><td><b>慢</b>（傲慢）</td><td>觉得自己比别人聪明，不设止损</td><td>止损单在开仓的同时挂出，用条件单代替人为决定</td></tr>
+    <tr><td><b>疑</b></td><td>有了系统却总在怀疑，换来换去</td><td>一套规则至少执行 30 笔再评估，评估只看统计数据</td></tr>
+  </table></div>
+
+  <h3>13.4 作者的纪律工具</h3>
+  <ul>
+    <li><b>失败资金曲线做壁纸：</b>每天看到，时刻警醒。</li>
+    <li><b>借外力：</b>「找一个信得过的人去帮你解决或许是最好的办法」，他让师父监管账户。</li>
+    <li><b>手写笔记：</b>「手写一遍的效果强于读十遍」；犯了错就把口诀抄写 100 遍。</li>
+    <li><b>条件反射训练：</b>同一个信号训练上百遍，直到下单像吃饭睡觉一样自然。「当你的方法成为你的习惯与性格时，你的心态自然就好了。」</li>
+    <li><b>重大战役期间静默：</b>「不晒单，不嘚瑟，不请客，对市场时刻保持敬畏之心。」「一旦自己开始得瑟的时候，通常就是情绪进入高涨的时候。」</li>
+    <li><b>迷茫时离场：</b>「当你迷茫的时候，一定要及时停手，离开盘面，冷静一下再回来。」</li>
+    <li><b>生活节奏：</b>没有行情就旅游、游泳、看书喝茶，修炼内功；趋势确立后周末旅行「保存体力」。「人可以犯错，不可以犯同一个错。」</li>
+  </ul>
+</section>
+
+<!-- 14 -->
+<section id="s14">
+  <h2><span class="no">14</span>典型案例（原文复盘）</h2>
+  <p class="sec-sub">以下几笔是作者讲得最完整的交易，数字都来自他的自述，未经核实。</p>
+
+  <div class="card">
+    <h4 style="margin-top:0">案例 A · 豆粕 2301 逼仓多单（2022-12 ~ 2023-01）——作者称其为「教科书式」</h4>
+    <ul>
+      <li><b>逻辑：</b>师父基本面看多；现货高位、期货贴水；交割前一个月容易出逼仓行情。</li>
+      <li><b>位置：</b>日线关键支撑 4251 与 1 小时支撑重合。</li>
+      <li><b>入场：</b>等 1 小时连续两根阳线、低点上移，在 4264 入场，止损放在 4251 下方，约 15 点。他事后自评入场略早，最佳是之后出现的一买。中轨上方的二买可以新开仓或加仓。</li>
+      <li><b>持仓：</b>看日线；目标先看前高 4450，再看现货价 4650。</li>
+      <li><b>出场：</b>最后一个交易日的最后一小时，盘口出现减仓上涨、价差扩大到 10 多点，他切到 5 分钟和 1 分钟，在 4678–4671 平完。</li>
+      <li><b>结果：</b>持有 12 个交易日（另一处说 10 个），约 413 点，盈亏比约 27:1。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top:0">案例 B · 铁矿石 2309 多单（2023-05 ~ 2023-06）——从空头衰竭到被动出场的完整周期</h4>
+    <ul>
+      <li><b>判底：</b>按 6.5 节的四步：日线收阳不破前低 → 日线突破前高 → 5-25 在前低 675.5 收小阳形成二底 → 假摔大阳（这一次没来得及入场）。</li>
+      <li><b>入场：</b>日线形成上升 N 字，1 小时出现二买，约 700 附近；在 5 分钟入场，止损 4 点。</li>
+      <li><b>持仓：</b>连涨 8 天，持仓从 76.8 万手增到 92.7 万手；以 1 小时布林中轨作为防守线。</li>
+      <li><b>出场与再入场：</b>跌破 1 小时中轨，在 786 平仓（+86 点）；两小时后在 786 以三买再次入场。目标是 884 前高或周线压力。后来出现衰竭，跌破中轨加上顶背离，在 799 平仓。</li>
+      <li><b>结果：</b>15 个交易日，约 100 点，盈亏比约 25:1。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top:0">案例 C · 纯碱 2301 丢单（2022-11）——主观战胜客观的代价</h4>
+    <ul>
+      <li>日线震荡区间 2300–2558，日线 2300 一带的底有效；1 小时三底 2282、2300、2297，第一次二底参与失败。</li>
+      <li>5 分钟 2310 附近的小平台被夜盘打穿后快速拉回，即假摔；在 2309 建仓，两次加仓，综合成本 2312，最大亏损不超过 10 点。</li>
+      <li>价格到 2325 附近半小时整理时，他已经拉了保本损，却因为「大势空头」的主观想法主动清仓。</li>
+      <li>到日线前高的空间约 250 点，盈亏比 25:1。后来他重新买回，1 小时多头走了 400 多点，结果「丢一半吃一半」。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top:0">案例 D · 棕榈油近月失败单（2022-06）——作者列出的五条错误</h4>
+    <ul>
+      <li>受基差、期现回归等基本面故事影响，在 12820 抢跑做多，没有等到客观的进场条件。</li>
+      <li>没有带止损；跌破小时平台后也没有止损。</li>
+      <li>次日开盘在 12568 跑掉，亏 250 点。之后价格一路跌到 8700：「若侥幸，止损扩大了 4000 点。」</li>
+      <li>教训：「不符合进场逻辑、无客观进场条件坚决不入场」「人可以犯错，不可犯同一个错。」</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top:0">案例 E · 欧线 2506 空单（2025-02 ~ 2025-04）——作者称是「近一年来做得最好的一笔交易」</h4>
+    <ul>
+      <li>逻辑：周线宽幅震荡，小时线空头趋势延续（看大做小）。</li>
+      <li>预期空间 900 点，「能吃到 700 点就算是成功」。</li>
+      <li>中途有消息导致情绪性涨停，他观望并做预案；持仓一个月时走势不及预期，继续耐心持有。</li>
+      <li>到达目标位 1200–1300 后，在五一节前全部清仓。持有约 2.5 个月，是他「拿得最久的一单」。</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top:0">反面案例 · 沪镍浮盈 50% 全部回撤（2023-01）</h4>
+    <p>他在 2023 年 1 月做多沪镍，浮盈达到 50% 时没有平仓，最后全部回撤。他自认这一单让资金曲线变得难看。这正是 11.5 节「抱单还是当波段做」没有事先定规则的后果。</p>
+  </div>
+</section>
+
+<!-- 15 -->
+<section id="s15">
+  <h2><span class="no">15</span>批判性审视</h2>
+  <p class="sec-sub"><span class="tag t-warn">警示</span>这套方法的框架完整、来源清楚（经典趋势跟踪 + 师承），但学习之前需要清楚以下几点。</p>
+
+  <h3>15.1 业绩波动极大，且无法核实</h3>
+  <div class="tbl"><table>
+    <tr><th>年份</th><th>作者自述的收益</th><th>说明</th></tr>
+    <tr><td>2022</td><td>约 +1000%（1–7 月累计 800%）</td><td>4 月底后盈利全部出金，收益率的计算基数不明</td></tr>
+    <tr><td>2023</td><td>+120%，最大盈利 270%，最大本金回撤约 30%</td><td>失利主要来自 12 月之后的期权和商品重仓</td></tr>
+    <tr><td>2024</td><td>本金亏损 20%</td><td>原因是策略单一，只做多头趋势和波段，碰上震荡下跌的市场；以及学期权的损耗</td></tr>
+    <tr><td>2025–2026</td><td>未给出年度数字</td><td>多次说市场长期震荡、确定性机会减少</td></tr>
+  </table></div>
+  <p>这些都是自述，没有第三方验证。更重要的是，收益在 +1000% 和 −20% 之间大幅摆动，说明<b>这套方法高度依赖市场状态</b>：在 2022 年那样的商品趋势大年效果极好，在震荡下跌市里会持续亏损。它本质上是一个高杠杆、低胜率、高盈亏比的趋势策略。</p>
+
+  <h3>15.2 前后矛盾</h3>
+  <div class="tbl"><table>
+    <tr><th>主题</th><th>说法 A</th><th>说法 B</th><th>建议的处理</th></tr>
+    <tr><td>仓位</td><td>「轻仓，顺势，多休息」；师父「轻仓顺势宽止损」</td><td>多次满仓，一天做几千手；「满仓干」</td><td>以 10.1 节的双规则为准，满仓只在三层周期共振时考虑，并遵守总风险上限</td></tr>
+    <tr><td>方向</td><td>「只多不空」「做多赚大钱，做空赚快钱」</td><td>文华破位后「只空不多」，做过碳酸锂、欧线、焦煤空单；后期「不挑食」</td><td>方向跟着大盘滤网走，不预设偏好；2023、2024 年两次因「只多不空」导致收益不佳</td></tr>
+    <tr><td>分析方法</td><td>「完全按照技术图表交易」「看图出奇迹，分析毁一生」</td><td>大量使用逼仓、持仓量、期现基差、宏观；「只看指标、等形态，一定会死在技术上」</td><td>技术定时机，持仓量和交割规则用来选品种和控风险（见第 3 节警示）</td></tr>
+    <tr><td>止损大小</td><td>止损几个点，「一根K线做止损」</td><td>「止损太小就容易被误伤」</td><td>设 ATR 下限（见第 9 节）</td></tr>
+    <tr><td>持仓</td><td>「趋势在，单就在」「1000 点只吃 100 点也是失败」</td><td>「把趋势当波段做」「太大格局就会大钱变小钱」</td><td>开仓前按 11.5 节的规则定好本单类型</td></tr>
+    <tr><td>期权</td><td>「不熟悉的领域不碰」，期权是 2023 年回撤的主因</td><td>2024 年大量做期权，「想一年翻百倍，必须要选择做期权」</td><td>期权只用于有限风险的替代入场，按最大亏损计入单笔风险</td></tr>
+    <tr><td>入场时机</td><td>「错过最佳时机就不进场」</td><td>「先抢占有利位置，然后边走边看」</td><td>以计划里写好的买点为准，计划外不追</td></tr>
+  </table></div>
+
+  <h3>15.3 其他需要注意的</h3>
+  <div class="grid2">
+    <div class="card"><b>核心细节没有公开</b><p>一买二买的具体指标参数、加仓的止损机制、他「自有指标」的构成，都写着「此处不解释」，或者放在付费圈子「K线定乾坤」（小红圈，3 个月一期，2024 年 7 月时有 800 多人）里。公开内容能提炼出完整的框架和原则，但不足以直接复制他的信号。本报告第 8.2、10.3、11.5、12.3 节的补充，就是为了把框架变成可以检验的规则。</p></div>
+    <div class="card"><b>小止损 + 重仓 + 快加仓的组合风险</b><p>小止损让单笔亏损很小，但胜率也很低（一买「十次中可能只对一次」）。快加仓在小周期里连续加 1–3 次，成本会快速抬高。再加上 3 × 30% 的保证金占用，组合的尾部风险很大：遇到夜盘跳空或连续停板，实际亏损会远超计划。他本人就有过单日止损 11.6 万元、手续费近 1.5 万元的记录。</p></div>
+    <div class="card"><b>幸存者偏差</b><p>他自己也承认，「从博弈的角度看，注定 95% 的人是亏损的」。微博上展示的多为成功案例和高收益月份，失败单的完整复盘相对少。2018 年前他用马丁 EA 策略爆亏、负债的经历，反而是最有价值的风险教材。</p></div>
+    <div class="card"><b>可以直接吸收的部分</b><ul>
+      <li>文华指数大盘滤网和周期矛盾不做</li>
+      <li>一买建底仓、二买加仓的分工</li>
+      <li>假摔入场和「震荡中的突破当假突破」</li>
+      <li>双规则定手数</li>
+      <li>浮盈加仓的「快 / 慢」分类</li>
+      <li>1 小时中轨移动止损 + 主动、被动各 50% 出场</li>
+      <li>交易计划三句话、计划外不做</li>
+      <li>盈利出金、用横盘代替回撤</li>
+    </ul></div>
+  </div>
+
+  <h3>15.4 与前两份报告的对照</h3>
+  <div class="tbl"><table>
+    <tr><th></th><th>雙耀投资（微博）</th><th>期货之道（B站）</th><th>交易律行（本报告）</th></tr>
+    <tr><td>核心工具</td><td>自创的「B1–B5 / S1–S5」结构，定义不公开</td><td>裸K线 + 周期与品种匹配 + 预警盯盘</td><td>多周期 + 布林带 + 葛兰威尔买点 + 持仓量</td></tr>
+    <tr><td>大盘判断</td><td>文华指数结构进度</td><td>不强调</td><td>文华指数日周月 + 原油、美元</td></tr>
+    <tr><td>入场</td><td>拐点布局、滚动吸筹</td><td>底部蓄力启动点，挂突破单</td><td>一买、二买、假摔，5 分钟极小止损</td></tr>
+    <tr><td>仓位</td><td>轻仓长线，滚动调仓、锁仓</td><td>多品种，每品种 5%–10% 仓位，扫长线</td><td>3 品种各约 30%，底仓 + 快 / 慢浮盈加仓</td></tr>
+    <tr><td>出场</td><td>「抵达」就减持，保本，跟踪止盈</td><td>固定 5 倍盈亏比或预期点位</td><td>1 小时中轨移动止损，主动 + 被动各 50%</td></tr>
+    <tr><td>可验证性</td><td>低</td><td>中</td><td>中高（框架清楚，参数缺失）</td></tr>
+  </table></div>
+</section>
+
+<!-- 16 -->
+<section id="s16">
+  <h2><span class="no">16</span>落地路线（建议）</h2>
+  <div class="tbl"><table>
+    <tr><th>阶段</th><th>目标</th><th>产出</th></tr>
+    <tr><td>第 1–2 周</td><td>搭好看盘环境：文华指数日、周、月线，加上布林带；每天收盘后填一次「周期共振表」（12.3 节）</td><td>连续 10 个交易日的共振表和大盘档位判定</td></tr>
+    <tr><td>第 3–6 周</td><td>只研究一个买点（建议先做二买，最容易学）：在 3 个不同板块的流畅品种上，用 8.2 节的定义标注至少 100 个历史信号</td><td>胜率、平均盈亏比、止损被误伤的比例，以及 ATR 下限是否改善结果</td></tr>
+    <tr><td>第 7–10 周</td><td>加上一买和假摔；测试主动 + 被动出场和 1 小时中轨移动止损</td><td>三种买点各自的期望值；出场方式对比</td></tr>
+    <tr><td>第 11–18 周</td><td>模拟盘或小资金实盘：双规则定手数，单笔风险 0.5% 起步；先不加仓</td><td>至少 40 笔交易，计划执行率 ≥ 90%</td></tr>
+    <tr><td>之后</td><td>在稳定正期望的基础上，先引入「慢加仓」，最后才尝试「快加仓」；每次加仓都按 10.3 节逐笔检查风险</td><td>加仓前后的盈亏对比；回撤始终在 15% 以内</td></tr>
+  </table></div>
+  <div class="key">作者自己最常给新手的忠告是：「只研究好一个买点，并在使用过程中达到炉火纯青的地步。」以及「先学会接受亏损」「三年沉心打磨」。这些比任何具体参数都重要。</div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>资料来源：微博 @交易律行（UID 6333034759）公开微博 1947 条（2021-11-18 ~ 2026-11-27），其中长微博已补全全文（有 22 条接口未返回全文，使用了截断正文）。引文均为原文摘录并标注日期；部分 2024 年后的长文转自作者的付费圈子。补充部分参考道氏理论、葛兰威尔八大法则、布林带、Elder 三重滤网、金字塔加仓、固定比例风险管理等公开的通行方法，以及《华尔街幽灵》《股票作手回忆录》《期货大作手风云录》等作者自己引用的书籍。</p>
+    <p>本文仅为方法论整理与学习研究用途，不构成任何投资建议。作者的收益数字均为自述，未经核实。期货采用保证金交易，有杠杆，可能损失全部本金甚至更多。合约规格、保证金、涨跌停和交易时间以交易所最新公告为准。</p>
+  </div>
+</footer>
+</body>
+</html>
