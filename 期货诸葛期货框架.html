@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>期货诸葛期货框架</title>
+<style>
+:root{
+  --bg:#f7f6f3; --surface:#ffffff; --surface-2:#f0eee9; --text:#1f1f1c; --muted:#6b6a64; --line:#e2dfd8;
+  --accent:#6a4c93; --accent-soft:#ece6f5; --src:#b4441f; --src-soft:#f6e3da; --info:#1f6f6b; --info-soft:#dcefed;
+  --warn:#9a6a00; --warn-soft:#fbf0d4;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161614; --surface:#1f1f1c; --surface-2:#292925; --text:#ecebe6; --muted:#a09f98; --line:#36352f;
+    --accent:#b59ae0; --accent-soft:#2a2238; --src:#e8774f; --src-soft:#3a251c; --info:#5cc2bb; --info-soft:#183331;
+    --warn:#e0b44a; --warn-soft:#342a14;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161614; --surface:#1f1f1c; --surface-2:#292925; --text:#ecebe6; --muted:#a09f98; --line:#36352f;
+  --accent:#b59ae0; --accent-soft:#2a2238; --src:#e8774f; --src-soft:#3a251c; --info:#5cc2bb; --info-soft:#183331;
+  --warn:#e0b44a; --warn-soft:#342a14;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15.5px/1.75 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:600}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.25;margin:8px 0 12px}
+.lede{font-size:17px;color:var(--muted);max-width:800px;margin:0}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.layout{display:grid;grid-template-columns:210px 1fr;gap:40px;padding:32px 0 80px}
+.layout>*{min-width:0}
+nav.toc{position:sticky;top:16px;align-self:start;font-size:13.5px;max-height:calc(100vh - 32px);overflow:auto}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:3px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--text);border-left-color:var(--accent)}
+main section{margin-bottom:60px;scroll-margin-top:16px}
+h2{font-size:24px;margin:0 0 6px}
+h2 .no{color:var(--accent);margin-right:8px;font-variant-numeric:tabular-nums}
+.sec-sub{color:var(--muted);margin:0 0 20px;font-size:14.5px}
+h3{font-size:18px;margin:30px 0 10px}
+h4{font-size:15.5px;margin:18px 0 6px}
+p{margin:8px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid2>.card,.grid3>.card{margin:0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:4px;margin-right:6px;vertical-align:2px}
+.t-src{background:var(--src-soft);color:var(--src)}
+.t-add{background:var(--info-soft);color:var(--info)}
+.t-warn{background:var(--warn-soft);color:var(--warn)}
+blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid var(--src);background:var(--surface-2);border-radius:0 6px 6px 0;font-size:14.5px}
+blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12.5px;margin-top:4px}
+.note{border-left:3px solid var(--info);background:var(--info-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+.warn{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+.key{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--surface-2);white-space:nowrap}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:12px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:3px 0}
+.formula{font-family:ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:10px 14px;border-radius:6px;font-size:13.5px;overflow-x:auto;white-space:pre;margin:10px 0}
+.svgbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0;overflow-x:auto}
+.svgbox svg{display:block;min-width:600px}
+svg text{fill:var(--text);font-family:inherit}
+svg .m{fill:var(--muted)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 10px;align-items:center;font-size:13.5px}
+.bar{height:10px;border-radius:3px;background:var(--accent)}
+.bar.b2{background:var(--info)}
+.num{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.check li{list-style:none;margin-left:-20px}
+.check li::before{content:"☐ ";color:var(--accent)}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr;gap:8px}
+  nav.toc{position:static;max-height:none}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:4px}
+  nav.toc a{border-left:none;background:var(--surface-2);border-radius:6px;padding:3px 9px;font-size:13px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .kpi{grid-template-columns:repeat(2,1fr)}
+}
+@media print{nav.toc{display:none}.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">期货交易方法论整理 · 基于微博 @期货诸葛 1105 条原文</div>
+    <h1>「期货诸葛」期货交易框架：看增减仓定方向、均线反弹做空、小止损博大空间、按尾盘决定留仓</h1>
+    <p class="lede">这个账号前后跨度 12 年，风格变了三次：2014 年是每天早盘的品种点评，给出进场区间、止损、止盈和留仓条件，核心工具是持仓量增减和日线均线；2021 到 2025 年变成黑色系的持仓播报，只说开平和加减仓；2026 年下半年转为化工板块的短线战报。本报告以 2014 年那批信息最密的帖子为主干，还原他的规则，把不完整的地方补成可执行的版本，最后指出矛盾和风险。</p>
+    <div class="meta-row">
+      <span class="chip">数据范围 2014-09-01 ~ 2026-11-30</span>
+      <span class="chip">抓到 1105 条，约 9 万字</span>
+      <span class="chip"><span class="tag t-src">原文</span>作者体系还原</span>
+      <span class="chip"><span class="tag t-add">补充</span>公开资料 / 最佳实践，不是原文</span>
+      <span class="chip"><span class="tag t-warn">警示</span>风险与矛盾</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#s1">1 一页总览</a></li>
+    <li><a href="#s2">2 数据画像</a></li>
+    <li><a href="#s3">3 交易哲学</a></li>
+    <li><a href="#s4">4 多周期</a></li>
+    <li><a href="#s5">5 持仓量与均线</a></li>
+    <li><a href="#s6">6 入场</a></li>
+    <li><a href="#s7">7 止损</a></li>
+    <li><a href="#s8">8 仓位与加减仓</a></li>
+    <li><a href="#s9">9 持仓与出场</a></li>
+    <li><a href="#s10">10 选品种、计划与复盘</a></li>
+    <li><a href="#s11">11 心态与纪律</a></li>
+    <li><a href="#s12">12 典型案例</a></li>
+    <li><a href="#s13">13 批判性审视</a></li>
+    <li><a href="#s14">14 五位作者对照</a></li>
+    <li><a href="#s15">15 落地路线</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- 1 -->
+<section id="s1">
+  <h2><span class="no">01</span>一页总览</h2>
+  <p class="sec-sub">这套方法的主线：先分清趋势品种和震荡品种，用持仓量的增减判断哪一方在主导；趋势方向上不追单，等反弹到 5 日线或关键位挂单，止损只放几个点；尾盘看 K 线、收盘价和利润垫决定留不留仓；没有信号就空仓观望。</p>
+
+  <div class="svgbox">
+  <svg viewBox="0 0 960 300" width="100%" role="img" aria-label="期货诸葛交易流程">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+    <g font-size="13">
+      <g fill="var(--surface-2)" stroke="var(--line)">
+        <rect x="10" y="30" width="170" height="78" rx="10"/><rect x="200" y="30" width="170" height="78" rx="10"/>
+        <rect x="390" y="30" width="170" height="78" rx="10"/><rect x="580" y="30" width="170" height="78" rx="10"/>
+        <rect x="770" y="30" width="180" height="78" rx="10" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <rect x="770" y="195" width="180" height="78" rx="10"/><rect x="520" y="195" width="200" height="78" rx="10"/>
+        <rect x="270" y="195" width="200" height="78" rx="10"/><rect x="10" y="195" width="210" height="78" rx="10" stroke-dasharray="5 4"/>
+      </g>
+      <g text-anchor="middle">
+        <text x="95" y="56" font-weight="600">① 分趋势/震荡</text><text x="95" y="76" class="m" font-size="12">震荡品种观望</text><text x="95" y="94" class="m" font-size="12">参考外盘、板块</text>
+        <text x="285" y="56" font-weight="600">② 看增减仓</text><text x="285" y="76" class="m" font-size="12">增仓方向 = 主导方</text><text x="285" y="94" class="m" font-size="12">减仓 = 获利离场</text>
+        <text x="475" y="56" font-weight="600">③ 找位置</text><text x="475" y="76" class="m" font-size="12">5/10 日线、前日高低</text><text x="475" y="94" class="m" font-size="12">整数关口、60 日线</text>
+        <text x="665" y="56" font-weight="600">④ 挂单不追</text><text x="665" y="76" class="m" font-size="12">反弹做空、回调做多</text><text x="665" y="94" class="m" font-size="12">区间挂单</text>
+        <text x="860" y="56" font-weight="600">⑤ 两档止损</text><text x="860" y="76" class="m" font-size="12">日内止损 + 趋势止损</text><text x="860" y="94" class="m" font-size="12">几个点博一两百点</text>
+        <text x="860" y="221" font-weight="600">⑥ 用利润加仓</text><text x="860" y="241" class="m" font-size="12">均线处加、破位加</text><text x="860" y="259" class="m" font-size="12">首仓轻仓</text>
+        <text x="620" y="221" font-weight="600">⑦ 尾盘定留仓</text><text x="620" y="241" class="m" font-size="12">利润垫 10–15 点</text><text x="620" y="259" class="m" font-size="12">收阴/收阳、收盘价、增仓</text>
+        <text x="370" y="221" font-weight="600">⑧ 出场</text><text x="370" y="241" class="m" font-size="12">日内固定目标</text><text x="370" y="259" class="m" font-size="12">均线目标、减仓上行就走</text>
+        <text x="115" y="221" font-weight="600">⑨ 无单空仓</text><text x="115" y="241" class="m" font-size="12">移仓换月、长假轻仓</text><text x="115" y="259" class="m" font-size="12">等待也是交易</text>
+      </g>
+    </g>
+    <g stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#ar)">
+      <path d="M180 69 H198"/><path d="M370 69 H388"/><path d="M560 69 H578"/><path d="M750 69 H768"/>
+      <path d="M860 108 V193"/><path d="M770 234 H722"/><path d="M520 234 H472"/><path d="M270 234 H222"/>
+      <path d="M115 195 V150 Q115 135 95 128 V110"/>
+    </g>
+  </svg>
+  </div>
+
+  <div class="kpi">
+    <div><b>2–20 点</b><span>2014 年案例里的止损幅度</span></div>
+    <div><b>10–15 点</b><span>允许留仓过夜的利润垫</span></div>
+    <div><b>10 : 200</b><span>他挂在嘴边的赔率：10 点止损赌 200 点</span></div>
+    <div><b>2 档</b><span>止损：日内止损、趋势止损</span></div>
+  </div>
+
+  <div class="grid3">
+    <div class="card"><span class="tag t-src">原文</span><b>核心工具：持仓量</b><p>「做单跟着增仓方向走就行。」（2014-10-23）「螺纹1501增仓下行，回调结束，空头再次来临。」（2014-09-17）</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>核心入场：反弹做空</b><p>「反弹5日均线继续加空为主，5日均线之上止损。」（2014-09-09）「不追空，等待反弹后再空，追空是跟自己的钱过不去。」（2014-10-13）</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>核心风控：小止损、看尾盘</b><p>「10个点的止损赌200点的利润，可以一试。」（2014-10-29 起 3 次）「进单后只要有10个点的利润都是可以留仓的。」（2014-09-15）</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2><span class="no">02</span>数据画像</h2>
+  <p class="sec-sub">方法信息几乎都集中在 2014 年 9–10 月的 128 条早盘点评里；之后的 900 多条大多是一句话持仓播报。950 条带图，很多形态和点位在图里，文字只给结论。</p>
+  <div class="kpi">
+    <div><b>1105</b><span>抓到的微博（资料显示 1392 条）</span></div>
+    <div><b>950</b><span>带图的微博，图片共 1296 张</span></div>
+    <div><b>12 年</b><span>2014-09-01 ~ 2026-11-30，中间两段长空档</span></div>
+    <div><b>~14.5 月</b><span>2025-04-29 到 2026-07-15 停更</span></div>
+  </div>
+
+  <div class="card">
+    <h4 style="margin-top:0">每年条数</h4>
+    <div class="bars">
+      <span>2014</span><div class="bar" style="width:40%"></div><span class="num">128</span>
+      <span>2015</span><div class="bar" style="width:4.4%"></div><span class="num">14</span>
+      <span>2021</span><div class="bar" style="width:0.6%"></div><span class="num">1</span>
+      <span>2022</span><div class="bar" style="width:100%"></div><span class="num">320</span>
+      <span>2023</span><div class="bar" style="width:85%"></div><span class="num">273</span>
+      <span>2024</span><div class="bar" style="width:74%"></div><span class="num">237</span>
+      <span>2025</span><div class="bar" style="width:15%"></div><span class="num">48</span>
+      <span>2026</span><div class="bar" style="width:26%"></div><span class="num">84</span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">高频词（含该词的条数）</h4>
+      <div class="bars">
+        <span>观望</span><div class="bar" style="width:100%"></div><span class="num">879</span>
+        <span>持有</span><div class="bar" style="width:50%"></div><span class="num">437</span>
+        <span>空仓</span><div class="bar" style="width:45%"></div><span class="num">398</span>
+        <span>反弹</span><div class="bar" style="width:18%"></div><span class="num">161</span>
+        <span>波段</span><div class="bar" style="width:14%"></div><span class="num">120</span>
+        <span>止损</span><div class="bar" style="width:12%"></div><span class="num">106</span>
+        <span>减仓</span><div class="bar" style="width:8%"></div><span class="num">69</span>
+        <span>平仓</span><div class="bar" style="width:8%"></div><span class="num">68</span>
+        <span>止盈</span><div class="bar" style="width:6%"></div><span class="num">55</span>
+        <span>日内</span><div class="bar" style="width:5%"></div><span class="num">43</span>
+        <span>冲高回落</span><div class="bar" style="width:4%"></div><span class="num">37</span>
+        <span>增仓</span><div class="bar" style="width:3%"></div><span class="num">27</span>
+        <span>破位</span><div class="bar" style="width:3%"></div><span class="num">23</span>
+        <span>均线</span><div class="bar" style="width:2.4%"></div><span class="num">21</span>
+      </div>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">品种提及（条数）</h4>
+      <div class="bars">
+        <span>螺纹</span><div class="bar b2" style="width:100%"></div><span class="num">863</span>
+        <span>铁矿</span><div class="bar b2" style="width:93%"></div><span class="num">806</span>
+        <span>焦煤</span><div class="bar b2" style="width:53%"></div><span class="num">455</span>
+        <span>焦炭</span><div class="bar b2" style="width:52%"></div><span class="num">446</span>
+        <span>碳酸锂</span><div class="bar b2" style="width:8%"></div><span class="num">70</span>
+        <span>菜粕</span><div class="bar b2" style="width:4%"></div><span class="num">35</span>
+        <span>PTA</span><div class="bar b2" style="width:3.5%"></div><span class="num">30</span>
+        <span>玻璃</span><div class="bar b2" style="width:3.2%"></div><span class="num">28</span>
+        <span>乙二醇</span><div class="bar b2" style="width:3.1%"></div><span class="num">27</span>
+        <span>塑料</span><div class="bar b2" style="width:3.1%"></div><span class="num">27</span>
+        <span>甲苯</span><div class="bar b2" style="width:2.7%"></div><span class="num">23</span>
+        <span>大豆</span><div class="bar b2" style="width:2.5%"></div><span class="num">22</span>
+      </div>
+    </div>
+  </div>
+  <div class="warn"><span class="tag t-warn">警示</span>词频要打折看：「观望」「空仓」大多来自「今日无单，空仓观望」这类模板句；「螺纹」「铁矿」的次数被固定话题标签 #螺纹钢##铁矿石# 推高（「#财商直播官#」出现在 628 条里），2023-06 之后螺纹实际没有开过仓。2014 年的「增仓/减仓」指市场持仓量，2022 年以后的「加仓/减仓」指他自己的仓位，两种含义不能混着统计。</div>
+  <div class="note">风格演变：<b>2014-09 ~ 10</b> 每天 8 点前后发菜粕、玻璃、螺纹、PTA、大豆五个品种的早盘点评，点位、止损、留仓条件都有，每条附 QQ 群号；<b>2015-11</b> 约 10 条，宏观加品种强弱排序加 VIP 群营销；<b>2021-09 ~ 2025-04</b> 黑色系每日收盘或夜盘后的持仓播报，几乎不给点位和理由，另有 2 篇长文（2022-06-07 谈心态、2023-03-14 谈专注）；<b>2026-07 起</b> 先做趋势单连亏五笔，8 月起转为化工板块日内或隔夜短线。</div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2><span class="no">03</span>交易哲学</h2>
+  <div class="grid2">
+    <div class="card"><span class="tag t-src">原文</span><b>1. 顺势止损，市场永远是对的</b>
+      <p>2022-06-07 的长文以一个爆仓的朋友为反例：涨多了觉得脱离基本面就去空，心存侥幸、逆势重仓死扛。「我们每个初学者都知道顺势止损，为什么做不到？」「你的盈亏就只来源于你自己，而市场永远是对的。」</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>2. 价格趋势优先于基本面估值</b>
+      <p>同一篇里，他不接受「严重脱离基本面」作为逆势理由（纯碱一路上涨仍有人空到爆仓）。2014 年的点评里几乎不谈基本面，只看外盘联动：菜粕、大豆跟美豆，PTA 看原油。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>3. 趋势品种做趋势，震荡品种不做或只做日内</b>
+      <p>「玻璃难有大行情，震荡对待。」（2014-09-23）玻璃1501 在 2014-10 连续多日写「多空都不好做」，结论是观望、不做单（含这句的帖子共 13 条）。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>4. 等待也是交易</b>
+      <p>「趋势交易需要耐心，等待也是交易的一部分。」（2022-08-12）黑色系阶段大量「今日无单，空仓观望」，最长一次连续空仓近两个月（2024-06 到 2024-08）。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>5. 盈亏比优先，接受连续止损</b>
+      <p>「趋势交易核心是盈亏比优先，牺牲胜率换空间，连续止损本就是交易的正常损耗。」（2026-07-16）这和 2014 年「10 个点赌 200 点」是同一个思路。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>6. 长线和短线是两套逻辑</b>
+      <p>2026-08-26：「长线波段：侧重把握大级别趋势行情，坚持让利润充分奔跑，主动承受阶段性浮盈回吐」；短线则奉行落袋为安、判断失误即刻止损。</p></div>
+  </div>
+  <div class="note">2015-11 的几条帖子另有一套宏观观：全球经济衰退是最大的基本面，大宗商品「慢跌快长」（2015-11-17），关注欧美货币政策和中国结构调整。这几段文风和其他帖子差异很大，可能是转述研报（推测），没有落实到具体规则。2023-03-14 的长文借愚公移山谈「只干一件事」，对应他后期只做黑色系四个品种（推测）。</div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2><span class="no">04</span>多周期</h2>
+  <p class="sec-sub">他没有系统讲过多周期。能还原的是：日线均线系统做主周期，周线压力做参照；持仓周期由资金量、利润垫和尾盘形态决定，而不是由信号级别决定。</p>
+  <div class="tbl"><table>
+    <tr><th>规则</th><th>原文或依据</th><th>可执行的含义</th></tr>
+    <tr><td><b>周线 + 日线压力叠加</b></td><td>上方周线压力 2240、日线趋势压力 2250，压力不破后等空单形态（2014-09-19，概括）</td><td>两个周期的压力挨得近时，这一带就是做空区，止损放在两者外侧</td></tr>
+    <tr><td><b>日线均线分层</b></td><td>5 日线做短线进场和止损，10 日线加仓，30 日线是短线多单目标，60 日线是波段分水岭（2014-09 ~ 10 多次）</td><td>见第 5.2 节的均线表</td></tr>
+    <tr><td><b>资金量决定持仓周期</b></td><td>「资金小的日内交易，资金大的单子可以放着」（2014-10-21 起，大豆，共 6 次）</td><td>资金能扛住趋势止损的才留仓，扛不住的只按日内止损做</td></tr>
+    <tr><td><b>日内 vs 隔夜看尾盘</b></td><td>「尾盘多单大阳和空单大阴留单，否则都日内交易」（2014-09-16）</td><td>同一笔单子先按日内管理，尾盘满足条件才升级为隔夜或波段</td></tr>
+    <tr><td><b>逆势单只做日内</b></td><td>「只能日内做做」（2014-10-29）</td><td>与日线方向相反的单子不留仓</td></tr>
+    <tr><td><b>2026 短线：板块到品种</b></td><td>先看商品指数和化工板块的开盘形态，再决定个别品种方向；中长期偏空时规避多单（2026-08-03，概括）</td><td>短线的「大周期」换成了板块整体方向</td></tr>
+  </table></div>
+  <div class="note"><span class="tag t-add">补充</span>他用的 K 线周期在文字里没有明说（2014 年推测以日线为主，盘中看分时；2026 年短线持仓以分钟到小时计）。可以把他的做法固定成三层：<b>周线</b>只用来标压力和支撑；<b>日线</b>的 5/10/30/60 日均线和持仓量变化决定方向和位置；<b>15 分钟或分时</b>只用来在挂单区间里等成交。日线方向和持仓量结论不一致时，只做日内。</div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <h2><span class="no">05</span>持仓量与均线（他的特色）</h2>
+  <p class="sec-sub">2014 年的早盘点评几乎每条都先写持仓量变化，再写均线位置，然后给挂单区间。这是整个账号里最有辨识度、也最能复用的部分。</p>
+
+  <h3>5.1 持仓量：用增减仓判断谁在主导</h3>
+  <div class="tbl"><table>
+    <tr><th>作者原话</th><th>日期</th><th>他的解读</th></tr>
+    <tr><td>「螺纹1501增仓下行，回调结束，空头再次来临」</td><td>2014-09-17</td><td>增仓下行 = 新空头进场，下跌延续</td></tr>
+    <tr><td>「继续减仓上行，空头获利出局，今日继续看反弹」</td><td>2014-09-16</td><td>减仓上行 = 空头平仓带来的反弹</td></tr>
+    <tr><td>「PTA1501再次破低，但是减仓下行，做空欲望减弱」</td><td>2014-09-16</td><td>减仓下行 = 多头离场推动的下跌，空头力量减弱</td></tr>
+    <tr><td>「PTA1501增仓不跌，空单没有离场的意愿」</td><td>2014-10-14</td><td>增仓但价格不动 = 双方都在加码，空头没有退</td></tr>
+    <tr><td>菜粕收大阳线却没大减仓，说明空头没有离场意愿（2014-09-15，概括）</td><td>2014-09-15</td><td>反弹不伴随减仓 = 反弹不是空头认输，空头仍占优</td></tr>
+    <tr><td>「螺纹1501减仓23万，空单获利出局」</td><td>2014-09-24</td><td>大幅减仓 = 趋势一方集中离场，转日内反向</td></tr>
+    <tr><td>螺纹「这里不减仓20万下行，看多对待」；「如果继续减仓20万手上行，多单拿好」</td><td>2014-10-28 / 2014-10-30</td><td>给减仓量设了阈值（螺纹约 20 万手）</td></tr>
+    <tr><td>PTA 多空都减仓，方向不明，观望（概括）；菜粕多空都增仓，同样方向不明（概括）</td><td>2014-09-18 / 2014-09-26</td><td>增减仓和价格没有形成单边组合时不做</td></tr>
+    <tr><td>「做单跟着增仓方向走就行」</td><td>2014-10-23</td><td>总原则</td></tr>
+  </table></div>
+
+  <h4>四象限判定表 <span class="tag t-add">补充</span></h4>
+  <p>作者的说法散在几十条帖子里，下面把它整理成一张表。这是补充整理，不是原文；「增仓/减仓」指当日收盘持仓量相对前一日的变化，「涨/跌」指收盘价相对前一日结算价的变化。</p>
+  <div class="tbl"><table>
+    <tr><th></th><th>价格上涨</th><th>价格下跌</th></tr>
+    <tr><td><b>增仓</b></td><td><b>增仓上行</b>：新多主动进场，多头主导。多单留仓、回调加多；空单离场。</td><td><b>增仓下行</b>：新空主动进场，空头主导。空单留仓、反弹加空；不接多。</td></tr>
+    <tr><td><b>减仓</b></td><td><b>减仓上行</b>：空头平仓推动，多为反弹。空单止盈或减仓，多单只做日内，不当趋势单。</td><td><b>减仓下行</b>：多头平仓推动，做空欲望减弱。空单减仓或平仓，等新的增仓再动。</td></tr>
+  </table></div>
+  <div class="formula">执行细则（补充）：
+1. 用变化幅度过滤噪声：|当日持仓变化| ≥ 近 20 日持仓变化绝对值的均值，才算「明显增仓/减仓」
+   （作者给螺纹用过约 20 万手的阈值，那是 2014 年的合约规模，不能照搬到今天）
+2. 「涨不减仓」「跌不减仓」= 对方没认输，原趋势方仍占优，不做反向
+3. 多空都减仓 / 都增仓且价格窄幅 = 方向不明，观望
+4. 主力合约换月期间持仓量会系统性转移，看品种总持仓或新主力合约，不看旧合约
+5. 持仓量只能盘后确认：早盘计划用前一日数据，盘中只作参考</div>
+
+  <h3>5.2 均线：每条均线各有分工</h3>
+  <div class="tbl"><table>
+    <tr><th>均线（日线）</th><th>原文用法</th><th>日期</th></tr>
+    <tr><td><b>5 日线</b></td><td>「反弹5日均线继续加空为主，5日均线之上止损」；做进的空单「以盈利部分在5日均线处加空」</td><td>2014-09-09 / 2014-09-15（同类约 5 次）</td></tr>
+    <tr><td><b>10 日线</b></td><td>反弹到 10 日线加空（2014-09-15，概括）；2022 年螺纹、铁矿站上 10 日线多单试仓；2025 年碳酸锂「回落10均附近」做波段多单</td><td>2014-09-15 / 2022-03-17 / 2025-03-10</td></tr>
+    <tr><td><b>30 日线</b></td><td>短线多单「达到30日均线就可以离场了」；「站上30日均线后跟进多单」，止盈看 60 日线</td><td>2014-10-14 / 2014-10-15</td></tr>
+    <tr><td><b>60 日线</b></td><td>大豆「破位4512的60日均线后，下方空间打开」；菜粕站稳 60 日线会走多头，站不稳回到前低（概括）</td><td>2014-10-13 / 2014-10-29</td></tr>
+    <tr><td><b>直破 vs 不直破</b></td><td>「关注此处的破位，直破留仓，不直破，做进的空单减仓或平仓」</td><td>2014-10-10</td></tr>
+  </table></div>
+
+  <h4>「均线反弹做空」的触发条件 <span class="tag t-add">补充</span></h4>
+  <p>作者只说「反弹 5 日线加空，5 日线之上止损」，没有说什么叫「空头趋势」、反弹到什么程度算到位。下面是按他的用法补全的版本：</p>
+  <ol class="steps">
+    <li><b>方向前提：</b>日线收盘在 5 日、10 日线下方，5 日线向下；前一日或近 3 日内出现过「增仓下行」或「天天破低」。</li>
+    <li><b>位置：</b>价格反弹到 5 日线（强空）或 10 日线（反弹较深），并且这次反弹是减仓或持仓基本不变（空头没有离场）。</li>
+    <li><b>形态：</b>在均线附近出现「涨不动」或第一根阴线（他说过「等待阴线的出现后再做空单」，2014-09-25、09-26）。</li>
+    <li><b>挂单：</b>在 5 日线下方几个点挂空，止损放在 5 日线上方 1–2 跳，或当日收盘站上 5 日线即离场。</li>
+    <li><b>失效：</b>反弹变成「增仓上行」，或收盘站上 10 日线，取消做空计划，转为观望。</li>
+  </ol>
+  <div class="warn"><span class="tag t-warn">警示</span>持仓量解读有天然的模糊性：同一个「增仓上涨」，作者在 2014-10-15 解读为「空单还是没有离场的意愿」（概括），也就是偏空；按四象限它又是多头主导。这种「同一组合可以两面解释」的情况在原文里不止一次，所以必须事先把判定规则写死，不能盘后再找理由。另外 2023 年以后的帖子里已经完全不再提持仓量和量价。</div>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <h2><span class="no">06</span>入场</h2>
+  <h3>6.1 原文里的六种入场方式</h3>
+  <div class="tbl"><table>
+    <tr><th>方式</th><th>原文要点</th><th>日期</th></tr>
+    <tr><td><b>反弹做空 / 回调做多</b>（主要方式）</td><td>「不追空，等待反弹后再空，追空是跟自己的钱过不去」；大跌后先观望、不抢反弹（概括）</td><td>2014-10-13 / 2014-09-23</td></tr>
+    <tr><td><b>区间挂单 + 止损</b></td><td>几乎每条都给「X 到 Y 区间做进空/多单，止损 Z」，例如 6690–6760 区间空单，止损 6770（概括）</td><td>2014-09-09 起每天</td></tr>
+    <tr><td><b>背靠关键位</b></td><td>背靠 2800 附近做空、止损 2813；背靠 4600 附近做空、止损 4630（概括）</td><td>2014-09-17 / 2014-09-22</td></tr>
+    <tr><td><b>突破跟进</b></td><td>玻璃破 1030 在 1031 跟多（概括）；区间震荡则「上破5700做多，下破5500做空」一类写法（概括）</td><td>2014-09-15 / 2014-10-24</td></tr>
+    <tr><td><b>等形态确认</b></td><td>「等待阴线的出现后再做空单」；等增仓下行时再杀入空单（概括）</td><td>2014-09-25 / 2014-10-14</td></tr>
+    <tr><td><b>前日高低点</b></td><td>昨日低点建多、昨日高点建空（2014-09-16 PTA，概括），前日高低点作为当日多空分界</td><td>2014-09-16</td></tr>
+  </table></div>
+
+  <h3>6.2 赔率过滤</h3>
+  <blockquote>10个点的止损赌200点的利润，可以一试。<cite>2014-10-29、10-30、10-31（3 次，大豆）</cite></blockquote>
+  <p>类似的说法还有 2014-09-01 的「10个点赌一个底部值得」，以及 2014-10-13 用 4 个点止损去博 100 多个点。这些都是自述的潜在赔率，不是事后统计的结果。</p>
+
+  <h3>6.3 不做的情况</h3>
+  <div class="grid2">
+    <div class="card"><b>原文里的「不做」</b><ul class="check">
+      <li>震荡品种：观望、不做单（玻璃1501 连续多日）</li>
+      <li>大跌之后：先观望，不追空</li>
+      <li>增减仓方向不明：多空都减仓或都增仓</li>
+      <li>逆势方向：「不做多单」，或只做日内</li>
+      <li>已经发生的大行情：「无缘空单，只能空仓」（2022-06-20）</li>
+      <li>波动太大、「止损空间不合适」（2026-11-05）</li>
+      <li>挂单没成交行情就走了：不追（2026-07-23，概括）</li>
+    </ul></div>
+    <div class="card"><b>2022 年以后：试仓入场</b>
+      <p>后期的入场语言变成「轻仓试单」「试空」「试多」：螺纹、铁矿站上 10 日线多单试仓（2022-03-17）；「螺纹轻仓试空」（2023-03-08）；2026 年「小仓位试多氧化铝」等，超过 15 次。黑色系阶段，铁矿空单多在「冲高回落」「小幅反弹」的日子入场，焦煤焦炭多单多在「大幅回落」的日子入场，也就是顺大方向、逆当日方向（推测）。</p>
+      <p>2026 年短线：等开盘第一段波动结束，在回落企稳处做多、反弹受阻处做空；止损后信号再出现可以二次入场或反手（推测，依据 9 次「二次进场」类记录）。</p>
+    </div>
+  </div>
+  <div class="note"><span class="tag t-add">补充</span>把他每天早盘的写法固定成一张入场检查表：① 品种是趋势品种还是震荡品种；② 前一日持仓量属于四象限的哪一格，与计划方向是否一致；③ 挂单位置在哪条均线或哪个关键位，离止损几个点；④ 潜在目标（下一条均线、前低前高、整数关口）到入场的距离 ÷ 止损距离 ≥ 3；⑤ 这一单先按日内管理，留仓条件写在第 9 节清单里。五项都写得出来才挂单。</div>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2><span class="no">07</span>止损</h2>
+  <h3>7.1 日内止损与趋势止损两档</h3>
+  <blockquote>大豆1501，昨日收获不小，今日以4574挂进空单，日内4580止损，趋势4610止损，晚盘收盘在4530以下留仓。<cite>2014-09-23</cite></blockquote>
+  <div class="tbl"><table>
+    <tr><th>档位</th><th>原文例子</th><th>含义</th></tr>
+    <tr><td><b>日内止损</b></td><td>4574 空，日内止损 4580（6 点）；次日 4548 空，日内 4560（概括，2014-09-24）</td><td>盘中被打到就走，适合资金小、不准备过夜的</td></tr>
+    <tr><td><b>趋势止损</b></td><td>同一笔趋势止损 4610（36 点）；菜粕「以2210作为趋势止损」（概括，2014-09-22）</td><td>只给决定留仓的单子用，放在更大的结构位外</td></tr>
+    <tr><td><b>最大止损</b></td><td>「最大止损2260」「最大止损2170」等（2014-09-19、09-26，概括）</td><td>无论盘中怎样，这里是最后防线</td></tr>
+    <tr><td><b>按承受能力定</b></td><td>「看自己能承受的亏损入空单」（2014-10-27）</td><td>入场点和止损距离由个人能承受的亏损反推</td></tr>
+  </table></div>
+  <ul>
+    <li><b>幅度：</b>2014 年多在 2–20 个点，例如玻璃 10 个点、螺纹 2531 多 2528 止损（3 点）、2597 空 2601 止损（4 点）。</li>
+    <li><b>位置：</b>5 日线之上、前高或整数位外 1–2 个点（如 1052、2601、2813）。</li>
+    <li><b>移动：</b>菜粕空单止损从 2210 下移到 2160；玻璃多单止损从 1038 上移到 1040（2014-09，概括）。</li>
+    <li><b>后期：</b>2022–2023 只写「止损出局」不写幅度；黑色系阶段，反向出现「强势反弹」的当日收盘就平空单，像是一种收盘止损（推测）；2026 年有保本止损，以及「持仓全部止损离场，今日不再操作」（2026-11-20，概括）的单日熔断。</li>
+  </ul>
+
+  <h3>7.2 赔率的算账 <span class="tag t-add">补充</span></h3>
+  <div class="formula">两档止损下，一笔单子其实有两个赔率：
+  日内档：风险 R1 = |入场 − 日内止损|        例 4574 → 4580，R1 = 6 点
+  趋势档：风险 R2 = |入场 − 趋势止损|        例 4574 → 4610，R2 = 36 点
+  目标 200 点时：日内档赔率 ≈ 33 : 1，趋势档赔率 ≈ 5.6 : 1
+
+  盈亏平衡胜率 = 1 ÷ (1 + 赔率)
+  日内档 ≈ 3%，趋势档 ≈ 15%（这只是理论值，前提是目标真的会到）
+
+  仓位必须按「趋势档」算，因为留仓之后真正承担的是 R2，见第 8 节公式</div>
+  <div class="warn"><span class="tag t-warn">警示</span>2–6 个点的止损在大豆、菜粕这类品种上只相当于几跳，很容易被开盘波动或夜盘跳空扫掉。「10 点赌 200 点」描述的是最好的情况，作者从未公布这些单子的实际胜率和兑现比例；大豆空单在外盘大涨后他自己也承认「短时间难以形成趋势」（2014-10-29，概括）。<span class="tag t-add">补充</span>建议给止损加一个下限：<b>日内止损不小于 15 分钟 ATR(14) 的 1 倍，趋势止损不小于日线 ATR(14) 的 1 倍</b>；留仓过夜的单子一律按趋势止损计风险。</div>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <h2><span class="no">08</span>仓位与加减仓</h2>
+  <div class="grid2">
+    <div class="card"><b>原文里的仓位做法</b><ul>
+      <li><b>首仓轻：</b>轻仓在昨日低点建多（2014-09-16，概括）；大豆「慢慢轻仓建空仓」反复出现。</li>
+      <li><b>用利润加仓：</b>「做进的空单，以盈利部分在5日均线处加空」（2014-09-15）。</li>
+      <li><b>破位加 / 反弹加：</b>破 2193 加空、反弹到 60 日线继续加空（2014-09-17、10-13，概括）。</li>
+      <li><b>分批减仓：</b>2022 年起的主要动作，冲高回落就减，「再减半仓」。</li>
+      <li><b>减仓后接回：</b>节前平掉的空单节后接回（2022-05-05，概括）。</li>
+      <li><b>具体手数：</b>只出现过一次，豆油空单 30 手，称为「军规法则的单子」（2015-11-11），「军规法则」没有解释。</li>
+    </ul></div>
+    <div class="card"><b>原文没有的</b><ul>
+      <li>首仓占总资金的比例</li>
+      <li>单品种、总仓位上限</li>
+      <li>每笔风险占权益的比例</li>
+      <li>加仓次数和加仓后整体止损的位置</li>
+    </ul>
+    <p>2026 年短线阶段同一板块同方向一次开到 5–7 个品种（2026-09-15、10-21，概括），风险实际上高度集中。</p></div>
+  </div>
+
+  <h3>8.1 仓位公式 <span class="tag t-add">补充</span></h3>
+  <div class="formula">手数 = floor( 账户权益 × 单笔风险% ÷ ( 止损点数 × 合约乘数 + 双边手续费 ) )
+
+例：权益 30 万，单笔风险 0.5% = 1500 元
+    大豆一号（10 吨/手），趋势止损 36 点 → 每手风险 360 元 + 费用约 5 元 ≈ 365 元
+    → 最多 4 手
+    如果只按日内止损 6 点算 → 约 23 手。差 5 倍以上，所以留仓单必须按趋势止损算
+
+加仓检查（对应「以盈利部分加仓」）：
+    加仓后，所有仓位在新止损位的合计亏损 ≤ 0（即整体不亏本金）才允许加
+    同板块同方向的多个品种，合计风险按一个品种计，总和 ≤ 权益的 1.5%</div>
+  <div class="warn"><span class="tag t-warn">警示</span>他宣称顺势，却有多次在下跌中加多：「今晚黑色系延续跌势，螺纹、铁矿多单加仓」（2022-10-11），2025-02-25「大幅下行，焦煤多单加仓」，随后 2025-03-05 焦煤焦炭多单止损离场。这类加仓更像「回调到位加仓」（推测），和 2014 年「以盈利部分加仓」不是一回事。学习时只保留「浮盈加仓 + 整体保本」这一种。</div>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <h2><span class="no">09</span>持仓与出场</h2>
+  <h3>9.1 留仓条件：利润垫 + 尾盘 K 线 + 收盘价 + 增仓</h3>
+  <div class="tbl"><table>
+    <tr><th>条件</th><th>原文</th><th>日期</th></tr>
+    <tr><td><b>利润垫</b></td><td>「进单后只要有10个点的利润都是可以留仓的」；「有15个点的盈利就留仓」</td><td>2014-09-15 / 2014-09-19</td></tr>
+    <tr><td><b>尾盘 K 线</b></td><td>「尾盘多单大阳和空单大阴留单，否则都日内交易」；如果尾盘收十字星和阴线，空单大胆留仓（概括）</td><td>2014-09-16</td></tr>
+    <tr><td><b>收盘价</b></td><td>「晚盘收盘在4530以下留仓」；晚盘收在 1035 以下可以过夜（概括，2014-09-22）</td><td>2014-09-23</td></tr>
+    <tr><td><b>持仓量</b></td><td>「晚盘增仓收阴线留仓持有」</td><td>2014-09-17</td></tr>
+    <tr><td><b>资金量</b></td><td>「资金小的日内交易，资金大的单子可以放着」</td><td>2014-10-21 起 6 次</td></tr>
+  </table></div>
+  <h4>留仓过夜检查清单 <span class="tag t-add">补充</span></h4>
+  <ul class="check">
+    <li>浮盈 ≥ 10–15 个点，并且 ≥ 1 倍日内止损距离（两者取大）</li>
+    <li>尾盘 K 线与持仓方向一致：空单收阴或十字星，多单收阳</li>
+    <li>收盘价在计划写好的留仓线之内（空单收在 X 以下，多单收在 Y 以上）</li>
+    <li>当日持仓量变化属于「增仓顺向」，不是「减仓顺向」（后者说明对手在离场，行情可能衰竭）</li>
+    <li>止损已从日内档切换到趋势档，并按趋势档重新核对手数（第 8.1 节）</li>
+    <li>次日没有长假、重要数据或外盘大事件；有的话减仓到一半以下</li>
+    <li>任何一项不满足：收盘前平仓，次日按计划重新挂单</li>
+  </ul>
+
+  <h3>9.2 出场方式</h3>
+  <div class="tbl"><table>
+    <tr><th>方式</th><th>原文</th></tr>
+    <tr><td><b>日内固定目标</b></td><td>玻璃有 10 到 15 个点利润就平仓，螺纹「有20到30个点就平仓」（2014-10-10）；PTA 空单 50 个点左右就出（2014-10-22，概括）</td></tr>
+    <tr><td><b>均线目标</b></td><td>短线多单「达到30日均线就可以离场了」（2014-10-14）；站上 30 日线做多，止盈看 60 日线</td></tr>
+    <tr><td><b>前低前高</b></td><td>「以前期低点为止盈，大赚一票」（2014-10-28）</td></tr>
+    <tr><td><b>持仓量变化</b></td><td>「如果减仓上行，止盈走人，如果是减仓或者增仓下行，空单留好」（2014-10-23）</td></tr>
+    <tr><td><b>不破高就走</b></td><td>前期 1031 多单今日不破高全部离场（2014-09-19，概括）</td></tr>
+    <tr><td><b>移动止损</b></td><td>设好保护止盈持有（2014-10-15，概括）；2026 年烧碱多单「设置移动止损」（2026-08-25）</td></tr>
+    <tr><td><b>2026 短线</b></td><td>「盈利见好就收，绝不贪婪持仓」（2026-08-26）；达到当日目标就收工</td></tr>
+  </table></div>
+
+  <h3>9.3 移仓换月与假期</h3>
+  <div class="grid2">
+    <div class="card"><b>移仓换月</b>
+      <p>2015-11 开始「慢慢把1601合约的品种转到1605上」，判断依据是「内盘明显1601合约洗盘不跌，转合约的意思很明确」（2015-11-13）。2014 年螺纹从 1501 换到 1505；1501 不能再按趋势对待时，建议改做远月（2014-10-14，概括）。</p>
+      <p><span class="tag t-add">补充</span>可执行版：新合约持仓量超过旧合约、或距交割月不足 1.5 个月时开始分 2–3 天移仓；移仓时按新合约价格重新设止损，不把旧合约的浮盈当作新合约的利润垫。</p></div>
+    <div class="card"><b>假期</b>
+      <p>「轻仓过节」（2022-04-28 五一、2022-09-30 国庆）；2023-04-28 空仓过节；但 2022-09-09 中秋「仓位不变，持仓过节」，2024-02-08 铁矿空单留仓过春节。2026 年短线「考虑到周末假期的不确定性风险」不留隔夜单（2026-08-31）。</p>
+      <p>可以归纳为：长假轻仓或空仓，短假可以持仓，短线单不过周末（推测，作者没有明说这条规则）。</p></div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <h2><span class="no">10</span>选品种、计划与复盘</h2>
+  <div class="grid2">
+    <div class="card"><b>选品种</b><ul>
+      <li><b>2014：</b>固定跟菜粕、玻璃、螺纹、PTA、大豆五个品种，震荡的那个直接观望。</li>
+      <li><b>2015：</b>列「趋势最弱品种类别」和潜力品种，空单集中在弱势品种（做空最弱，推测）。</li>
+      <li><b>2021–2025：</b>「专注焦煤、焦炭、螺纹、铁矿」；实际铁矿基本只做空、焦煤焦炭基本只做多（推测为按强弱分化），2024-08 起加入碳酸锂。</li>
+      <li><b>2025-03-10：</b>「今日起不再只局限于做多头趋势」，短线、波段、趋势都参与，品种不再局限黑色系。</li>
+      <li><b>2026：</b>短线只做化工里波动大的热门品种（LPG、PP、塑料、丙烯、甲苯、苯乙烯、乙二醇等）。</li>
+    </ul></div>
+    <div class="card"><b>交易计划</b><ul>
+      <li>2014 年每天 8:00–8:40 发计划：方向、进场区间、止损（日内和趋势两档）、止盈、留仓条件，末尾标「做空为主 / 做多为主 / 观望为主」。</li>
+      <li>2021 年以后改为收盘后和夜盘后的持仓播报，只记动作，不写计划内容。</li>
+      <li>2026 年反复说「按计划止损离场」「始终恪守交易计划」，但计划内容没有公开。</li>
+      <li>复盘只有一句方法：爆仓了就去想「我做了什么导致了爆仓，下次我应该怎么做」（2022-06-07，概括）。</li>
+    </ul></div>
+  </div>
+  <h3>10.1 早盘计划模板 <span class="tag t-add">补充模板</span></h3>
+  <p>按他 2014 年的写法补齐字段，示例数值取自 2014-09-23 大豆一条（目标位为示例，原文没给）。</p>
+  <div class="tbl"><table>
+    <tr><th>字段</th><th>填写示例</th></tr>
+    <tr><td>品种 / 合约 / 状态</td><td>大豆1501，趋势品种（空头）</td></tr>
+    <tr><td>前一日持仓量</td><td>四象限格：增仓下行 / 减仓上行 / ……；与计划方向是否一致</td></tr>
+    <tr><td>均线与关键位</td><td>5 日线、10 日线、60 日线位置；前日高低点；整数关口</td></tr>
+    <tr><td>挂单</td><td>4574 挂空</td></tr>
+    <tr><td>止损</td><td>日内 4580；趋势 4610</td></tr>
+    <tr><td>手数</td><td>按趋势止损 36 点反推（第 8.1 节）</td></tr>
+    <tr><td>留仓线</td><td>晚盘收盘在 4530 以下留仓，并通过第 9.1 节清单</td></tr>
+    <tr><td>目标</td><td>日内：20–30 点；趋势：下一条均线或前低（示例）</td></tr>
+    <tr><td>放弃条件</td><td>反弹变成增仓上行；收盘站上 10 日线；外盘大幅反向</td></tr>
+  </table></div>
+  <h3>10.2 盘后复盘三问 <span class="tag t-add">补充</span></h3>
+  <ol>
+    <li>今天的持仓量变化，和早盘的判断是否一致？不一致的原因是什么？</li>
+    <li>今天的止损是日内档还是趋势档触发的？挂单位置离止损的距离是否小于 ATR 下限？</li>
+    <li>留仓的单子是否每一项清单都满足？平掉的单子次日是否走出了留仓应得的利润？</li>
+  </ol>
+</section>
+
+<!-- 11 -->
+<section id="s11">
+  <h2><span class="no">11</span>心态与纪律</h2>
+  <div class="grid2">
+    <div class="card"><b>敬畏市场</b><p>「我们不懂得敬畏这个市场，那我们必然会被它淘汰。」（2022-06-07）知道顺势止损，「但是做到盘面上动作就变形了，心态就不客观了」。</p></div>
+    <div class="card"><b>失败者的动作</b><p>同一篇里把心存侥幸、逆势而为、逆势重仓死扛归为「失败者的动作」；亏损是学费，「我们不要让自己的学费(亏损)变得毫无价值」。</p></div>
+    <div class="card"><b>不追单、错过就认</b><p>「追空是跟自己的钱过不去」（2014-10-13）；铁矿跌停那天「无缘空单，只能空仓」（2022-06-20）；2026 年多次写踏空的无奈，但仍不追。</p></div>
+    <div class="card"><b>连亏就停</b><p>2026-07 连亏五笔后：「当下最好的选择是空仓休整两天，脱离盘面」（2026-07-17）；「做交易纪律永远第一位，错了果断离场」（2026-07-21）。</p></div>
+    <div class="card"><b>精而不多</b><p>「交易贵在精不在多，出手频次越低、交易质量越高，远比频繁开仓更重要。」（2026-08-24）</p></div>
+    <div class="card"><b>状态不好不做</b><p>肠胃不适、外出、有事就暂停短线（2026-07-30、08-17 等，概括）；中秋国庆假期休整 17 天（2026-10-12，概括）。</p></div>
+  </div>
+  <h3>11.1 常见心理陷阱与对策 <span class="tag t-add">补充</span></h3>
+  <div class="tbl"><table>
+    <tr><th>陷阱</th><th>他文中的影子</th><th>对策</th></tr>
+    <tr><td>顺势口号下的逆势加仓</td><td>下跌中加多单，最后止损</td><td>只允许浮盈加仓，加仓后整体保本</td></tr>
+    <tr><td>认定方向不改</td><td>大豆外盘大涨后仍坚持轻仓建空，之后才转观望（2014-10，概括）</td><td>外盘或板块反向 + 本品种减仓，计划自动作废</td></tr>
+    <tr><td>频繁交易</td><td>「日内来回操作十余次」（2026-08-13），与「贵在精不在多」同月</td><td>每天最多 3 笔，单日亏损达到 1% 停手</td></tr>
+    <tr><td>同板块重仓同向</td><td>一次做空 7 个化工品种</td><td>同板块合计风险按一个品种算</td></tr>
+  </table></div>
+</section>
+
+<!-- 12 -->
+<section id="s12">
+  <h2><span class="no">12</span>典型案例（原文复盘）</h2>
+  <p class="sec-sub">以下数字来自作者自述，没有手数和账户规模，未经核实。2021 年后的案例只有动作，没有价位和盈亏。</p>
+  <div class="card"><h4 style="margin-top:0">案例 A · 大豆1501 空单（2014-09-22 ~ 10-14）——两档止损 + 60 日线破位</h4>
+    <p>09-22 背靠 4600 空、止损 4630，作为趋势单留着；09-23 4574 挂空，日内 4580、趋势 4610 止损，收盘 4530 以下留仓；09-24 4548 挂空，下方有 60 日线支撑；10-10 关注 60 日线 4512，「直破留仓，不直破，做进的空单减仓或平仓」；10-13「破位4512的60日均线后，下方空间打开」，反弹轻仓加空；10-14 自称拿到「完美200点」的利润。之后外盘大涨，他仍轻仓建空，10-29 起转观望。</p></div>
+  <div class="card"><h4 style="margin-top:0">案例 B · 螺纹1501（2014-09）——增仓下行持空、大减仓获利出局</h4>
+    <p>「天天破低」持有空单，反弹到 5 日、10 日线加空；09-17「增仓下行，回调结束，空头再次来临」；09-23 跌停不抢反弹；09-24「减仓23万，空单获利出局」，当天转为在 2600 附近做日内多单。</p></div>
+  <div class="card"><h4 style="margin-top:0">案例 C · 玻璃1501 多单（2014-09-15 ~ 09-19）——突破跟进 + 上移止损</h4>
+    <p>09-15 破 1030 在 1031 跟多；09-17 止损上移到 1038，09-18 上移到 1040；09-19 不破高全部离场，随后转空。完整演示了「突破入场 → 移动止损 → 不创新高就走」。</p></div>
+  <div class="card"><h4 style="margin-top:0">案例 D · 铁矿空单（2024-01-25 ~ 02-26）——后期最完整的一笔</h4>
+    <p>冲高回落日试空 → 宽幅震荡日加仓 → 跨春节留仓 → 消息面引发煤焦大涨时两次小幅减仓 → 02-26 到预期目标区间止盈离场。没有价位，只有动作。</p></div>
+  <div class="card"><h4 style="margin-top:0">反面案例</h4>
+    <ul>
+      <li><b>焦煤焦炭多单（2025-02-20 ~ 03-05）：</b>试多后在「大幅下行」日加仓，03-03 再加，03-05 全部止损离场。</li>
+      <li><b>2026-07 趋势单：</b>多晶硅、烧碱、氧化铝、沪镍连续止损五笔，作者自述「做交易以来还是第一次遇到这种连损行情」（2026-07-17），随后暂停趋势单转做短线。</li>
+      <li><b>2026-11-20 短线：</b>高开震荡做空 4 个品种，行情震荡上行全部止损，当日停止操作。</li>
+    </ul></div>
+</section>
+
+<!-- 13 -->
+<section id="s13">
+  <h2><span class="no">13</span>批判性审视</h2>
+  <p class="sec-sub"><span class="tag t-warn">警示</span>持仓量加均线的思路有可取之处，但这个账号的公开内容有明显的局限，学习前要清楚以下几点。</p>
+  <div class="grid2">
+    <div class="card"><b>1. 有价值的方法只集中在 2014 年两个月</b><p>真正给点位、止损、留仓条件的只有 2014-09 到 2014-10 的约 126 条。2021 年以后几乎全是「入场 / 加仓 / 减仓 / 平仓 / 观望」的持仓播报，不说理由、不给点位，持仓量和量价再也没出现过，无法从中验证或学习规则。</p></div>
+    <div class="card"><b>2. 2014 年内容带 QQ 群引流</b><p>2014 年几乎每条都附「具体进单点位请加群」「免费10万稳定盈利指导群」之类的群号（含群号的有 110 条）；2015-11 又出现「VIP群有所有实盘信息」并留 QQ 咨询。部分点位可能只在群里给，公开内容是引流版本（推测）。</p></div>
+    <div class="card"><b>3. 业绩无法核实</b><p>自述有「收益再次暴增」（2015-11-11）、「目标50万做到500万」（2021-09-22）、「目标100万做到500万」（2022-04 起，起始口径变了没有解释）、账户「首次突破250w以上」（2022-07-27）；2026 年只有「小幅盈利」「超额达成目标」这类定性说法。没有资金曲线、手数和对账单。他自己也写过「晒单仅供记录实现目标，勿跟单！」。</p></div>
+    <div class="card"><b>4. 文字少，信息在图里</b><p>950 条带图（1296 张），后期大多数帖子正文只有一句话加话题标签，持仓截图、K 线标注都在图里，本报告只基于文字，图中的信息没有纳入。</p></div>
+  </div>
+  <h3>13.1 前后矛盾</h3>
+  <div class="tbl"><table>
+    <tr><th>主题</th><th>说法 A</th><th>说法 B</th><th>建议</th></tr>
+    <tr><td>顺势</td><td>「顺势止损」，批评逆势死扛（2022-06-07）</td><td>「延续跌势，螺纹、铁矿多单加仓」（2022-10-11）；2025-02-25 大跌日加多后止损</td><td>只允许浮盈加仓（第 8 节）</td></tr>
+    <tr><td>抢反弹</td><td>「不抢反弹」「不追空」</td><td>同期多次给逆势日内多单，例如螺纹减仓 23 万后 2600 附近做多（2014-09-24）</td><td>逆势单只做日内、仓位减半，事先写明</td></tr>
+    <tr><td>空仓天数</td><td>「螺纹空仓等待第66天」（2023-03-14）</td><td>2023-03-08「螺纹轻仓试空」，03-09 螺纹平仓</td><td>记录口径不一致，播报数据不能当统计用</td></tr>
+    <tr><td>交易风格</td><td>「今日起不再只局限于做多头趋势」（2025-03-10）</td><td>2023-07 ~ 2024-05 实际大量做铁矿空单</td><td>以实际记录为准</td></tr>
+    <tr><td>交易频率</td><td>「交易贵在精不在多」（2026-08-24）</td><td>「日内来回操作十余次」（2026-08-13），每天同时开 3–7 个品种</td><td>每日笔数设上限</td></tr>
+    <tr><td>震荡市</td><td>短线「不逆势对抗震荡行情」（2026-08-26）</td><td>短线恰恰做在他判断为宽幅震荡的化工板块</td><td>震荡市的短线需要单独的区间规则</td></tr>
+    <tr><td>同一形态</td><td>「高开回落，顺势做空」（2026-11-13、11-25）</td><td>「冲高回落后，顺势做多」（2026-10-29）</td><td>形态必须配方向前提，否则不可执行</td></tr>
+    <tr><td>假期</td><td>「轻仓过节」「空仓过节」</td><td>中秋、春节「仓位不变」持仓过节</td><td>长假和短假分开写规则（第 9.3 节）</td></tr>
+  </table></div>
+  <div class="note"><b>可以直接吸收的部分：</b>持仓量四象限判断主导方；5/10/30/60 日线分工；不追单、反弹到均线再挂单；日内止损和趋势止损分开；留仓要有利润垫和尾盘确认；减仓上行就止盈；趋势品种和震荡品种区别对待；长假轻仓。这些规则清楚、可回测。</div>
+</section>
+
+<!-- 14 -->
+<section id="s14">
+  <h2><span class="no">14</span>五位作者对照</h2>
+  <div class="tbl"><table>
+    <tr><th></th><th>雙耀投资</th><th>期货之道</th><th>交易律行</th><th>陕西小雨</th><th>期货诸葛（本报告）</th></tr>
+    <tr><td>核心工具</td><td>自创 B1–B5 / S1–S5 结构</td><td>裸K + 周期与品种匹配</td><td>多周期 + 布林带 + 一买二买</td><td>看大做小 + 假摔 + 回踩结构</td><td>持仓量增减 + 日线 5/10/30/60 均线</td></tr>
+    <tr><td>大盘判断</td><td>文华指数结构进度</td><td>不强调</td><td>文华指数日周月 + 原油美元</td><td>文华指数 + 「市场氛围」</td><td>外盘联动；后期看商品指数和板块</td></tr>
+    <tr><td>入场</td><td>拐点布局、滚动吸筹</td><td>底部蓄力启动点</td><td>一买、二买、假摔，5 分钟极小止损</td><td>四标准，分时或 5 分钟，晚一根K线</td><td>反弹到均线挂单做空、区间挂单，不追</td></tr>
+    <tr><td>止损</td><td>保本止损</td><td>启动低点</td><td>1%–2% 本金，几个点</td><td>5–7 个点，分批止损，三层止损</td><td>2–20 个点，日内 + 趋势两档</td></tr>
+    <tr><td>仓位</td><td>轻仓长线、锁仓</td><td>多品种、每品种 5%–10%</td><td>3 品种各约 30%，快加仓和慢加仓</td><td>以损定量，首仓轻、确认加</td><td>轻仓试单，用利润加仓；无比例规则</td></tr>
+    <tr><td>出场</td><td>「抵达」就减持</td><td>固定 5R 或预期点位</td><td>1 小时中轨移动止损，主动加被动</td><td>高位减一大半，上移止盈线，不吃鱼尾</td><td>日内固定点数、均线目标、减仓上行就走</td></tr>
+    <tr><td>持仓周期</td><td>数周到数月</td><td>波段到长线</td><td>数天到数周</td><td>以短线和小波段为主，周线确定后才拿长</td><td>日内为底，尾盘确认后升级为隔夜或波段</td></tr>
+    <tr><td>可验证性</td><td>低</td><td>中</td><td>中高</td><td>中（规则清楚，核心定义缺失）</td><td>2014 年中高（点位齐全），2021 年后低</td></tr>
+  </table></div>
+  <div class="note">期货诸葛是五位里唯一把<b>持仓量</b>作为主判断工具的，也是唯一明确写出「日内止损 / 趋势止损」两档和「尾盘决定留仓」的。弱点是没有大盘过滤和仓位比例，后期公开内容几乎没有方法信息。可以和陕西小雨的「以损定量」、交易律行的多周期组合使用。</div>
+</section>
+
+<!-- 15 -->
+<section id="s15">
+  <h2><span class="no">15</span>落地路线（建议）</h2>
+  <div class="tbl"><table>
+    <tr><th>阶段</th><th>目标</th><th>产出</th></tr>
+    <tr><td>第 1–2 周</td><td>把四象限判定表和噪声阈值（第 5.1 节）写成规则；准备 2–3 个流动性好的品种的日度价格和持仓量数据（注意主力换月）</td><td>一份任何人都能得出同样结论的判定规则</td></tr>
+    <tr><td>第 3–6 周</td><td>历史统计：四象限每一格出现后 1、3、5 日的涨跌分布；「增仓下行 + 反弹 5 日线」做空信号的胜率和平均盈亏比</td><td>持仓量信号是否真有预测力；不显著就降为辅助过滤</td></tr>
+    <tr><td>第 7–10 周</td><td>回测两档止损和留仓清单（第 9.1 节）：对比「全部日内平仓」与「满足清单才留仓」</td><td>留仓规则带来的增量收益和隔夜跳空损失</td></tr>
+    <tr><td>第 11–18 周</td><td>模拟盘或小资金实盘：每天按第 10.1 节模板写早盘计划；单笔风险 0.5%，按趋势止损算手数，先不加仓</td><td>至少 40 笔交易，计划执行率 ≥ 90%</td></tr>
+    <tr><td>之后</td><td>引入「以盈利部分加仓」，每次加仓后整体保本；同板块合计风险上限 1.5%</td><td>加仓前后的盈亏对比；回撤始终在 15% 以内</td></tr>
+  </table></div>
+  <div class="key">他在 2014 年说得最多的一句话是「做单跟着增仓方向走就行」，2022 年说得最重的一句是「我们每个初学者都知道顺势止损，为什么做不到？」。前者是工具，后者是执行，两者都要写成规则才有用。</div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>资料来源：微博 @期货诸葛（UID 5276081303）公开微博 1105 条（2014-09-01 ~ 2026-11-30；账户资料显示 1392 条，其余为已删除或不可见），其中 950 条带图、共 1296 张图片，本报告只使用了文字内容。带引号并标注日期的引文已在原文语料中逐条核对；标「概括」的为转述，非逐字引用；标「推测」的为归纳，作者未明说。补充部分参考持仓量与价格关系的通行解读、均线交易方法、固定比例风险管理与金字塔加仓规则。</p>
+    <p>本文仅为方法论整理与学习研究用途，不构成任何投资建议。作者的收益数字均为自述，未经核实。期货采用保证金交易，有杠杆，可能损失全部本金甚至更多。合约规格、保证金和交易规则以交易所最新公告为准。</p>
+  </div>
+</footer>
+</body>
+</html>

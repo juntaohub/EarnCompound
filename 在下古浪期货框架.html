@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>在下古浪期货框架</title>
+<style>
+:root{
+  --bg:#f7f6f3; --surface:#ffffff; --surface-2:#f0eee9; --text:#1f1f1c; --muted:#6b6a64; --line:#e2dfd8;
+  --accent:#4a3d9c; --accent-soft:#e7e4f6; --src:#b4441f; --src-soft:#f6e3da; --info:#1f6f6b; --info-soft:#dcefed;
+  --warn:#9a6a00; --warn-soft:#fbf0d4;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#161614; --surface:#1f1f1c; --surface-2:#292925; --text:#ecebe6; --muted:#a09f98; --line:#36352f;
+    --accent:#aea4f2; --accent-soft:#25223d; --src:#e8774f; --src-soft:#3a251c; --info:#5cc2bb; --info-soft:#183331;
+    --warn:#e0b44a; --warn-soft:#342a14;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#161614; --surface:#1f1f1c; --surface-2:#292925; --text:#ecebe6; --muted:#a09f98; --line:#36352f;
+  --accent:#aea4f2; --accent-soft:#25223d; --src:#e8774f; --src-soft:#3a251c; --info:#5cc2bb; --info-soft:#183331;
+  --warn:#e0b44a; --warn-soft:#342a14;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:15.5px/1.75 "PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+header.hero{padding:56px 0 28px;border-bottom:1px solid var(--line)}
+.eyebrow{font-size:13px;letter-spacing:.08em;color:var(--accent);font-weight:600}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.25;margin:8px 0 12px}
+.lede{font-size:17px;color:var(--muted);max-width:800px;margin:0}
+.meta-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{font-size:12.5px;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted)}
+.layout{display:grid;grid-template-columns:210px 1fr;gap:40px;padding:32px 0 80px}
+.layout>*{min-width:0}
+nav.toc{position:sticky;top:16px;align-self:start;font-size:13.5px;max-height:calc(100vh - 32px);overflow:auto}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc a{color:var(--muted);text-decoration:none;display:block;padding:3px 10px;border-left:2px solid var(--line)}
+nav.toc a:hover{color:var(--text);border-left-color:var(--accent)}
+main section{margin-bottom:60px;scroll-margin-top:16px}
+h2{font-size:24px;margin:0 0 6px}
+h2 .no{color:var(--accent);margin-right:8px;font-variant-numeric:tabular-nums}
+.sec-sub{color:var(--muted);margin:0 0 20px;font-size:14.5px}
+h3{font-size:18px;margin:30px 0 10px}
+h4{font-size:15.5px;margin:18px 0 6px}
+p{margin:8px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:14px 0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid2>.card,.grid3>.card{margin:0}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:4px;margin-right:6px;vertical-align:2px}
+.t-src{background:var(--src-soft);color:var(--src)}
+.t-add{background:var(--info-soft);color:var(--info)}
+.t-warn{background:var(--warn-soft);color:var(--warn)}
+blockquote{margin:10px 0;padding:8px 14px;border-left:3px solid var(--src);background:var(--surface-2);border-radius:0 6px 6px 0;font-size:14.5px}
+blockquote cite{display:block;font-style:normal;color:var(--muted);font-size:12.5px;margin-top:4px}
+.note{border-left:3px solid var(--info);background:var(--info-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+.warn{border-left:3px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+.key{border-left:3px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 6px 6px 0;font-size:14.5px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;background:var(--surface-2);white-space:nowrap}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:12px 0}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:3px 0}
+.formula{font-family:ui-monospace,"SF Mono",Menlo,monospace;background:var(--surface-2);padding:10px 14px;border-radius:6px;font-size:13.5px;overflow-x:auto;white-space:pre;margin:10px 0}
+.svgbox{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0;overflow-x:auto}
+.svgbox svg{display:block;min-width:600px}
+svg text{fill:var(--text);font-family:inherit}
+svg .m{fill:var(--muted)}
+.kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px;color:var(--muted)}
+.bars{display:grid;grid-template-columns:auto 1fr auto;gap:5px 10px;align-items:center;font-size:13.5px}
+.bar{height:10px;border-radius:3px;background:var(--accent)}
+.bar.b2{background:var(--info)}
+.num{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
+.steps{counter-reset:s;list-style:none;padding-left:0}
+.steps>li{counter-increment:s;position:relative;padding-left:40px;margin:12px 0}
+.steps>li::before{content:counter(s);position:absolute;left:0;top:1px;width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.check li{list-style:none;margin-left:-20px}
+.check li::before{content:"☐ ";color:var(--accent)}
+footer{border-top:1px solid var(--line);padding:24px 0 48px;color:var(--muted);font-size:13px}
+@media (max-width:860px){
+  .layout{grid-template-columns:1fr;gap:8px}
+  nav.toc{position:static;max-height:none}
+  nav.toc ol{display:flex;flex-wrap:wrap;gap:4px}
+  nav.toc a{border-left:none;background:var(--surface-2);border-radius:6px;padding:3px 9px;font-size:13px}
+  .grid2,.grid3{grid-template-columns:1fr}
+  .kpi{grid-template-columns:repeat(2,1fr)}
+}
+@media print{nav.toc{display:none}.layout{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">期货交易方法论整理 · 基于微博 @在下古浪 11404 条原文</div>
+    <h1>「在下古浪」期货交易框架：只做极端不合理、宏观看钱、以货为锚、一波日线方向</h1>
+    <p class="lede">作者简介只写了「做交易的」，约 25 万粉丝。按他自己的说法，他从棉花产业研究员入行，先后做过炒单、动量波段、趋势、产业基本面和现货贸易，2021 年后转向「宏观极端」。本报告把他 2018-03 到 2026-11 的公开微博还原成一套可执行的体系：先用期现价差、利润、库存三项指标找「极端不合理」，再用中央政策的「钱」判断宏观拐点，用现货定方向和节奏，最后落到开盘价和前一根K线上进出场。没写完整的规则由本报告补成可执行版本，最后指出体系里的矛盾和局限。</p>
+    <div class="meta-row">
+      <span class="chip">数据范围 2018-03-01 ~ 2026-11-30</span>
+      <span class="chip">方法论取样 431 条，约 16 万字</span>
+      <span class="chip"><span class="tag t-src">原文</span>作者体系还原</span>
+      <span class="chip"><span class="tag t-add">补充</span>本报告补全的可执行版本</span>
+      <span class="chip"><span class="tag t-warn">警示</span>风险与矛盾</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap layout">
+<nav class="toc" aria-label="目录">
+  <ol>
+    <li><a href="#s1">1 一页总览</a></li>
+    <li><a href="#s2">2 数据画像</a></li>
+    <li><a href="#s3">3 交易哲学</a></li>
+    <li><a href="#s4">4 机会发现框架</a></li>
+    <li><a href="#s5">5 方向判断</a></li>
+    <li><a href="#s6">6 入场</a></li>
+    <li><a href="#s7">7 止损</a></li>
+    <li><a href="#s8">8 仓位与资金</a></li>
+    <li><a href="#s9">9 持仓与出场</a></li>
+    <li><a href="#s10">10 选品种、计划与复盘</a></li>
+    <li><a href="#s11">11 心态与纪律</a></li>
+    <li><a href="#s12">12 方法演变</a></li>
+    <li><a href="#s13">13 典型案例</a></li>
+    <li><a href="#s14">14 七位作者对照</a></li>
+    <li><a href="#s15">15 批判性审视</a></li>
+    <li><a href="#s16">16 落地路线</a></li>
+  </ol>
+</nav>
+
+<main>
+
+<!-- 1 -->
+<section id="s1">
+  <h2><span class="no">01</span>一页总览</h2>
+  <p class="sec-sub">主线是两层。上层决定做不做、做多大：盯「钱」（宏观政策）和「货」（期现价差、利润、库存、仓单），两边都走到极端并且共振，才是大行情。下层决定怎么做：一波日线方向加上涨不动或跌不动的拐点，在开盘价和前一根K线附近进场，以进场K线的前一根做防守，不如预期就处理，有方向支持才持仓。</p>
+
+  <div class="svgbox">
+  <svg viewBox="0 0 960 300" width="100%" role="img" aria-label="在下古浪交易流程">
+    <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--accent)"/></marker></defs>
+    <g font-size="13">
+      <g fill="var(--surface-2)" stroke="var(--line)">
+        <rect x="10" y="30" width="170" height="78" rx="10"/><rect x="200" y="30" width="170" height="78" rx="10"/>
+        <rect x="390" y="30" width="170" height="78" rx="10"/><rect x="580" y="30" width="170" height="78" rx="10"/>
+        <rect x="770" y="30" width="180" height="78" rx="10" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <rect x="770" y="195" width="180" height="78" rx="10"/><rect x="520" y="195" width="200" height="78" rx="10"/>
+        <rect x="270" y="195" width="200" height="78" rx="10"/><rect x="10" y="195" width="210" height="78" rx="10" stroke-dasharray="5 4"/>
+      </g>
+      <g text-anchor="middle">
+        <text x="95" y="56" font-weight="600">① 盯钱</text><text x="95" y="76" class="m" font-size="12">经济会议、工作报告</text><text x="95" y="94" class="m" font-size="12">赤字率与货币政策</text>
+        <text x="285" y="56" font-weight="600">② 盯货</text><text x="285" y="76" class="m" font-size="12">价差、利润、库存</text><text x="285" y="94" class="m" font-size="12">仓单、升贴水是否极端</text>
+        <text x="475" y="56" font-weight="600">③ 定一波方向</text><text x="475" y="76" class="m" font-size="12">以现货为锚</text><text x="475" y="94" class="m" font-size="12">顶比顶低、底比底高</text>
+        <text x="665" y="56" font-weight="600">④ 等拐点</text><text x="665" y="76" class="m" font-size="12">涨不动 / 跌不动</text><text x="665" y="94" class="m" font-size="12">强势直接追</text>
+        <text x="860" y="56" font-weight="600">⑤ 日线点进场</text><text x="860" y="76" class="m" font-size="12">开盘价、前K上下</text><text x="860" y="94" class="m" font-size="12">条件单挂好</text>
+        <text x="860" y="221" font-weight="600">⑥ K线防守</text><text x="860" y="241" class="m" font-size="12">进场K前一K为底限</text><text x="860" y="259" class="m" font-size="12">亏损单不过夜</text>
+        <text x="620" y="221" font-weight="600">⑦ 持仓分三级</text><text x="620" y="241" class="m" font-size="12">无方向主动走 / 有方向拿到拐点</text><text x="620" y="259" class="m" font-size="12">宏观极端拿到转向</text>
+        <text x="370" y="221" font-weight="600">⑧ 反向拐点出场</text><text x="370" y="241" class="m" font-size="12">末端、区间不持仓</text><text x="370" y="259" class="m" font-size="12">换月、长假前不持仓</text>
+        <text x="115" y="221" font-weight="600">⑨ 熔断与周报</text><text x="115" y="241" class="m" font-size="12">4% 停机、8% 出金一半</text><text x="115" y="259" class="m" font-size="12">周末做周报</text>
+      </g>
+    </g>
+    <g stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#ar)">
+      <path d="M180 69 H198"/><path d="M370 69 H388"/><path d="M560 69 H578"/><path d="M750 69 H768"/>
+      <path d="M860 108 V193"/><path d="M770 234 H722"/><path d="M520 234 H472"/><path d="M270 234 H222"/>
+      <path d="M115 195 V150 Q115 135 95 128 V110"/>
+    </g>
+  </svg>
+  </div>
+
+  <div class="kpi">
+    <div><b>3 项</b><span>极端指标：期现价差、利润率、库存消费比</span></div>
+    <div><b>2 个参考</b><span>日线点：开盘价、前K上下</span></div>
+    <div><b>4% / 8% / 20%</b><span>停机线 / 出金一半线 / 年度最大亏损</span></div>
+    <div><b>1 个品种</b><span>根据地，订阅内容初期只做螺纹</span></div>
+  </div>
+
+  <div class="grid3">
+    <div class="card"><span class="tag t-src">原文</span><b>核心理念</b><p>「只要严重偏离合理值，才有机会，因为极端必然是要回归合理的」（2018-04-16）。「一旦宏观拐点，一旦极端和宏观共振，都是大机会」（2023-03-24）。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>核心方法</b><p>「离开货这个锚，做的难道是空气吗？」（2024-07-10）「进出场操作的依据是现货的方向拐点。」（2025-05-25）「日线点是固定的，开盘价只有一个」（2026-05-09）。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>核心纪律</b><p>「在拐点试单的损耗不是亏损」（2024-09-21）。「从来没有把亏损单拿过夜」（2026-11-14）。「亏损都是小亏，丢了行情才是大亏」（2024-09-04）。</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2><span class="no">02</span>数据画像</h2>
+  <p class="sec-sub">2018 到 2023 年每年两三百到五百条，以长文、回忆和感悟为主。2024 年起发帖量暴增到每年近三千条，平均篇幅变短，内容转向口诀化的进出场要点和订阅服务相关的说明。</p>
+  <div class="kpi">
+    <div><b>11404</b><span>抓到的微博（账号资料显示 14233 条）</span></div>
+    <div><b>3577</b><span>带图的微博，图片共 4498 张</span></div>
+    <div><b>82%</b><span>2024 年以后发的（9337 条）</span></div>
+    <div><b>431</b><span>用于提取方法论的帖子，约 16 万字</span></div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h4 style="margin-top:0">每年条数（平均每条字数）</h4>
+      <div class="bars">
+        <span>2018*</span><div class="bar" style="width:14%"></div><span class="num">468（486）</span>
+        <span>2019</span><div class="bar" style="width:15%"></div><span class="num">514（401）</span>
+        <span>2020</span><div class="bar" style="width:13%"></div><span class="num">431（412）</span>
+        <span>2021</span><div class="bar" style="width:6%"></div><span class="num">213（457）</span>
+        <span>2022</span><div class="bar" style="width:6%"></div><span class="num">204（566）</span>
+        <span>2023</span><div class="bar" style="width:7%"></div><span class="num">237（592）</span>
+        <span>2024</span><div class="bar" style="width:79%"></div><span class="num">2716（373）</span>
+        <span>2025</span><div class="bar" style="width:100%"></div><span class="num">3424（328）</span>
+        <span>2026</span><div class="bar" style="width:93%"></div><span class="num">3197（319）</span>
+      </div>
+      <p class="num" style="text-align:left;font-size:12.5px">* 2018 年只从 3 月 1 日开始。字数按全文字符数计，含转发链。</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">方法论高频词（含该词的条数）</h4>
+      <div class="bars">
+        <span>方向</span><div class="bar" style="width:100%"></div><span class="num">705</span>
+        <span>极端</span><div class="bar" style="width:70%"></div><span class="num">491</span>
+        <span>宏观</span><div class="bar" style="width:51%"></div><span class="num">359</span>
+        <span>拐点</span><div class="bar" style="width:47%"></div><span class="num">331</span>
+        <span>一致性</span><div class="bar" style="width:42%"></div><span class="num">296</span>
+        <span>实事求是</span><div class="bar" style="width:38%"></div><span class="num">271</span>
+        <span>现货</span><div class="bar" style="width:25%"></div><span class="num">173</span>
+        <span>止损</span><div class="bar" style="width:21%"></div><span class="num">145</span>
+        <span>神勇</span><div class="bar" style="width:19%"></div><span class="num">137</span>
+        <span>利润</span><div class="bar" style="width:14%"></div><span class="num">98</span>
+        <span>贴水（含升贴水）</span><div class="bar" style="width:10%"></div><span class="num">74</span>
+        <span>跌不动 / 涨不动</span><div class="bar" style="width:10%"></div><span class="num">68 / 65</span>
+        <span>日线</span><div class="bar" style="width:9%"></div><span class="num">64</span>
+        <span>开盘价</span><div class="bar" style="width:9%"></div><span class="num">61</span>
+        <span>库存 / 仓单</span><div class="bar" style="width:6%"></div><span class="num">44 / 37</span>
+        <span>仓位 / 基差</span><div class="bar" style="width:3%"></div><span class="num">19 / 7</span>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h4 style="margin-top:0">品种提及（含该词的条数）</h4>
+    <div class="bars">
+      <span>棉花</span><div class="bar b2" style="width:100%"></div><span class="num">94</span>
+      <span>苹果</span><div class="bar b2" style="width:84%"></div><span class="num">79</span>
+      <span>鸡蛋</span><div class="bar b2" style="width:77%"></div><span class="num">72</span>
+      <span>黄金</span><div class="bar b2" style="width:65%"></div><span class="num">61</span>
+      <span>白银</span><div class="bar b2" style="width:48%"></div><span class="num">45</span>
+      <span>生姜</span><div class="bar b2" style="width:45%"></div><span class="num">42</span>
+      <span>大蒜</span><div class="bar b2" style="width:40%"></div><span class="num">38</span>
+      <span>螺纹</span><div class="bar b2" style="width:39%"></div><span class="num">37</span>
+      <span>股指</span><div class="bar b2" style="width:30%"></div><span class="num">28</span>
+      <span>豆粕</span><div class="bar b2" style="width:19%"></div><span class="num">18</span>
+      <span>玻璃 / 铁矿</span><div class="bar b2" style="width:16%"></div><span class="num">15 / 13</span>
+    </div>
+  </div>
+  <div class="note"><b>取样方式。</b>第 3–13 节的方法论来自按关键词密度从全部 11404 条里筛出的 431 条帖子（约 16 万字），分两段提取：2018-03 ~ 2024-05 共 168 条，2024-05 ~ 2026-11 共 263 条。其余约 1.1 万条没有逐条读，只用来核对引文和统计词频。文中原话都在全量语料里按原文片段检索过，标注的是检索到的日期。</div>
+  <div class="warn"><span class="tag t-warn">警示</span>三点局限。① 微博网页接口翻到第 598 页后不再给下一页标记，<b>2018-03 以前的约 2800 条拿不到</b>，作者 2010–2017 年的操作经历只能通过他事后的回忆了解。② 词频是子串计数：「苹果」「鸡蛋」「黄金」会混入手机、生活话题和「黄金时期」这类用法，<b>品种条数只能看大致排序</b>；螺纹的讨论很多在图片和订阅内容里，文字条数偏低。③ 3577 条带图，点位、现货走势图和贴水数据大量在图里，文字只给结论。</div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2><span class="no">03</span>交易哲学</h2>
+  <div class="grid2">
+    <div class="card"><span class="tag t-src">原文</span><b>1. 只做极端不合理</b>
+      <p>行情大部分时间在合理区间里震荡，没有价值。「只要严重偏离合理值，才有机会，因为极端必然是要回归合理的。」试过各种研究逻辑之后，他认为「最直接最有效果的，就是专做极端不合理时候的机会」（均为 2018-04-16）。2025–2026 年的说法没变：只有极端不合理，回归合理才有大空间。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>2. 盈亏比优先，反感概率游戏</b>
+      <p>「概率游戏的死穴是次数越多越容易接近死亡」（2019-06-16）。他认为赚大钱比赚小钱容易，因为小钱不确定性多、盈亏比也不划算。后期的说法是：靠盈亏比而不是胜率赚钱，这就是「赚方向，而不是做波动」。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>3. 宏观看钱：供需有两面</b>
+      <p>「一个是货的供需，一个是钱的供需，钱的供需就是宏观了」（2023-08-01）。他说的宏观很窄，就是中央的钱：经济工作会议、政府工作报告、赤字率、货币和财政政策的数字，不看民间经济学家。2021-12-16 甚至说「研究个甚的宏观」，意思是中央怎么说就怎么听。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>4. 已知没有价值，预期差才有</b>
+      <p>「已知的不重要，看市场交易不交易这个，未知的才有盈亏比」（2021-12-06）。集体犯错来自集体狂热或集体悲观；公开已知的信息，预期差已经没了。市场是博弈，他用「水潭里有鳄鱼」比喻对手盘：跟随者太主动，会被操控者绞杀（2026 年多次）。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>5. 在场比躲开盘整更重要</b>
+      <p>他转述并认同前辈的观点：「弱势盘整来回蹿弹的时候就是要亏钱的，但亏的都是小钱，走出行情了赚的都是大钱」（2022-09-07）。后期变成他的核心指标：方向走出来时有没有持仓，「亏损都是小亏，丢了行情才是大亏」（2024-09-04）。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>6. 人性不能战胜，只能规避</b>
+      <p>「能战胜人性的人是不存在的」（2018-10-26）。所以他不靠修行，而靠固定规则、条件单、远离盘面和资金管理去规避。2026 年的说法是系统要「能执行」而不是完美，能固定的都固定下来。</p></div>
+  </div>
+  <div class="warn"><span class="tag t-warn">警示</span>「极端必然回归」是事后很容易验证、事前很难用的判断：极端可以更极端，回归的时间也不确定。作者自己的补救办法是第 5 节的「以现货为锚」和「等涨不动跌不动」，即极端只决定关注，进场还要等价格行为确认。把「极端」直接当成进场信号，就是逆势接刀。</div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2><span class="no">04</span>机会发现框架</h2>
+  <p class="sec-sub">这是作者体系里最具体、也最早成形的部分（2018-04-16 一篇长文），后来扩展成「极端矛盾清单」，再叠加宏观拐点，形成「产业极端 + 宏观拐点 = 大机会」的判断。</p>
+
+  <h3>4.1 三项极端指标（2018-04-16）</h3>
+  <div class="tbl"><table>
+    <tr><th>指标</th><th>原文的正常值</th><th>原文的极端值</th><th>逻辑</th></tr>
+    <tr><td><b>期现价差</b></td><td>「正常情况下，期货和现货价差在300元之间」</td><td>矛盾积累到 1000 甚至更高，「要引起高度注意」</td><td>交割会强制期现回归</td></tr>
+    <tr><td><b>商品利润率</b></td><td>「正常生产利润在500」</td><td>「突然偏离到1000多了，这样就是个机会了」</td><td>爆亏必减产，爆赚必扩产</td></tr>
+    <tr><td><b>库存消费比</b></td><td>锌春节前正常约 15 万吨</td><td>节后上到 30 万、39 万，突破 40 万吨「就是个机会了」</td><td>库存最能反映短期供需</td></tr>
+  </table></div>
+  <p>早一点的版本是「从成本利润率，基差收益率，以及库存消费比去看」（2018-04-01，概括）。2026-08-05 的扩展清单是：<b>价格、升贴水、库存、利润、仓单、走势</b>六项，「重点都是看是否极端」，极端越多越容易出极端行情；做多的拐点要有库存少、仓单少、利润低、贴水多，做空反过来。没有极端时，盯住现货方向拐点就够了。</p>
+  <div class="note">300 元、500 元这些数字是作者举的例子，不是统一阈值：不同品种价格和波动差别很大，同一品种在不同年份的「正常」也会漂移。下面的模板把它改成按品种、按季节的分位数。</div>
+
+  <h3>4.2 监控表模板 <span class="tag t-add">补充</span></h3>
+  <p>作者说过「已经安排好资源时刻关注着这些基础的数据」，但没有公开取数方法和阈值。以下是本报告补的可执行版本，不是原文。</p>
+  <div class="tbl"><table>
+    <tr><th>指标</th><th>计算方式</th><th>常用取数渠道</th><th>正常区间</th><th>极端阈值</th></tr>
+    <tr><td>期现价差（基差）</td><td>主流现货价（折交割品）− 主力合约收盘价</td><td>交易所每日结算价；现货价来自 Mysteel、SMM、卓创、生意社等资讯商；部分资讯商直接提供基差表</td><td>近 3–5 年同季节 20%–80% 分位</td><td>&lt; 5% 或 &gt; 95% 分位；或偏离均值超过 2 倍标准差</td></tr>
+    <tr><td>生产利润</td><td>产品价 − 主要原料 × 单耗 − 加工费（螺纹高炉利润可按铁矿约 1.6 吨、焦炭约 0.5 吨加固定加工费粗算）</td><td>资讯商利润指数；也可自己按现货价计算</td><td>同上</td><td>亏损超过行业平均现金成本，或利润处于近 5 年最高 5%</td></tr>
+    <tr><td>库存消费比</td><td>（社会库存 + 厂库）÷ 周均表观消费量</td><td>资讯商周度库存与表观消费；有色金属看交易所周度库存</td><td>近 3–5 年同一周次的 20%–80% 分位</td><td>同期 &lt; 5% 或 &gt; 95% 分位</td></tr>
+    <tr><td>仓单</td><td>注册仓单量及日变化</td><td>交易所每日仓单日报</td><td>同季节常态</td><td>相对前 20 日均值翻倍或减半（作者案例：螺纹仓单 14 万降到 7 万多、9 月升到 21 万）</td></tr>
+    <tr><td>升贴水</td><td>同基差，看方向和幅度</td><td>同上</td><td>近一波的常见幅度</td><td>作者的做法：盘中实测，某次贴水到 200 跌不动、到 221 继续下行，就把 220 附近当当前极端值（2025-12-12）；换月后重测</td></tr>
+  </table></div>
+  <div class="formula">每周一张表（每个品种一行）：
+日期 | 品种 | 基差 | 基差分位 | 利润 | 利润分位 | 库存消费比 | 分位 | 仓单 | 仓单20日变化 | 极端项数 | 宏观定调
+规则：极端项数 ≥ 2 且方向一致 → 列入观察；再遇到宏观拐点（4.3）→ 列入重点；
+      只有极端、没有现货拐点 → 不进场，只等第 5、6 节的信号。</div>
+
+  <h3>4.3 宏观拐点：看中央的钱</h3>
+  <blockquote>16年赤字是3%，15年赤字是2.3%……多0.7%的货币量……这么大的变化就是拐点啊。……钱多的年份就容易涨。<cite>2023-08-01（节选）</cite></blockquote>
+  <ul>
+    <li><b>看什么：</b>中央经济工作会议、政府工作报告、赤字率、货币和财政政策的具体数字（2021-12-16、2023-03-24、2023-08-01）。他举 2017、2020、2021 年为「钱多」，2022 年为「钱少」（2023-08-01，概括）。</li>
+    <li><b>方向惯性：</b>宏观方向一般不到极端不会轻易改变；高通胀年份不可能放水（2023-03-24，概括）。</li>
+    <li><b>共振：</b>「一旦宏观拐点，一旦极端和宏观共振，都是大机会」（2023-03-24）。「宏观极端共振出大的，进出场还是以货为锚」（2024-12-10）。</li>
+    <li><b>传导要时间：</b>宏观给的是预期，出手仍以现实（现货方向拐点）为准，偏离现实要吃大亏（2025-03、2025-05，概括）。</li>
+  </ul>
+  <div class="tbl"><table>
+    <tr><th>时间</th><th>宏观</th><th>产业端</th><th>是否共振</th><th>结果（作者自述）</th></tr>
+    <tr><td>2016</td><td>供给侧改革，赤字率 2.3% → 3%</td><td>三四年下行后的极端</td><td>共振</td><td>螺纹趋势转向，大方向延续到 2021 年</td></tr>
+    <tr><td>2023-10</td><td>赤字调整</td><td>利润亏损极端，仓单 14 万降到 7 万多，现货 3700、期货 3550 多，贴水极端</td><td>共振</td><td>上行走了三个多月</td></tr>
+    <tr><td>2024-09-24</td><td>宏观驱动</td><td>只有库存极端；仓单极端多，边涨边增加，9 月 27 日到 21 万</td><td>不共振</td><td>拉涨约一周，节后暴跌</td></tr>
+    <tr><td>2024-12</td><td>经济会议「适度宽松」</td><td>现货连续三天没涨、仓单增加</td><td>不共振</td><td>继续下行</td></tr>
+    <tr><td>2025-03</td><td>工作报告赤字大调整</td><td>仓单持续增加，现货弱势下行</td><td>不共振</td><td>不做多</td></tr>
+    <tr><td>2025-07</td><td>反内卷</td><td>（细节在图中）</td><td>共振</td><td>「行情从开始做到结束」</td></tr>
+  </table></div>
+  <div class="warn"><span class="tag t-warn">警示</span>这张表全部是作者事后的归因，没有一次是当时公开写下的「共振判定」再验证。宏观定调的解读空间很大（2024-12「适度宽松」在多数人看来是重大宽松信号，作者事后说它「不共振」），判断标准实际落在现货和仓单上。可以理解为：<b>宏观只用来决定仓位大小和持仓级别，方向仍由现货决定</b>。</div>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <h2><span class="no">05</span>方向判断</h2>
+  <p class="sec-sub">2024 年之后，作者把方向判断收窄成「一波日线方向」：最近连续几天的方向，有时间、有空间、有持续性。不看单日，不盯一根K线。</p>
+  <div class="grid2">
+    <div class="card"><span class="tag t-src">原文</span><b>1. 日线为基础周期</b>
+      <p>「第一眼一定是日线，方向不能乱，这是基础」（2026-05-13）。小时、15 分钟、分时可以看细节，但方向和点坚持日线；小周期看多了会频繁交易。周线、月线不必拘泥，「周线不就是五根日线」（2026-05-15，概括）。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>2. 现货是锚</b>
+      <p>「进出场操作的依据是现货的方向拐点」（2025-05-25）。现货比盘面大、最真实，盘面只是远期合约。现货不涨了就处理仓位；盘面超跌而现货只跌一点时不追。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>3. 顶底比较</b>
+      <p>「参考顶比顶低 偏空 底比底高 偏多 区间内没大方向」（2026-01-25）。顺序是：先判断方向还是区间，再判断强弱，再判断所处阶段（拐点初期、持续段、末端）。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>4. 转向只有两种</b>
+      <p>「行情转向只有两种方式，一种是急拉行情暴涨暴跌导致的直接转向，一种是慢走行情需要持续转向才能彻底转向，一种是力度，一种是时间」（2025-06-24）。极端转向即便发生，也要至少夜盘出现涨不动跌不动、白盘延续，才可能转向（2025-05-25，概括）。</p></div>
+  </div>
+  <h3>5.1 阶段与幅度</h3>
+  <ul>
+    <li><b>拐点初期最好：</b>「看对方向，做在拐点附近，盈亏比最高」（2025-11-14）。弱势阶段走了三四天再试单，利润空间很小。</li>
+    <li><b>末端是鸡肋：</b>远离拐点的末端，除非暴涨暴跌，否则震荡调整。「鸡肋的时候只赚小钱，不做持仓」（2026-07-02）。</li>
+    <li><b>极端走势没有回调：</b>走势极端的品种一旦涨不动跌不动，直接反转；强势行情走不动了，回调就是转向（2025-06-25、2026-11-04，概括）。</li>
+    <li><b>幅度参考：</b>一波行情的幅度参考前一波，近期波动幅度参考现货波幅（2026-01-25，概括）。</li>
+    <li><b>换月必乱：</b>换月前后大量资金进出，必然乱打，区间里假突破多（2025-08、2026-08，概括）。</li>
+  </ul>
+  <h3>5.2 一处疑似笔误</h3>
+  <div class="warn"><span class="tag t-warn">警示</span>2025-12-31 的口诀清单里写「知道做多之前有涨不动，做空之前有跌不动」，字面意思与他其他说法相反：2025-11-04 说「做空肯定是涨不动的拐点」，2026-08-05 说「做多，注意跌不动」。结合 2026-11-19「所有的卖点，前面都有一波小跌……所有的买点，前面都有一波小涨」和 2026-07-15「做多之前看看前面有没有暴跌跌不动」，较可能的意思是「做多之前先有一波小涨（底比底高），回落后跌不动」（推测）。也可能就是笔误。<b>本报告按「做多看跌不动、做空看涨不动」处理</b>，这一条不作为依据。</div>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <h2><span class="no">06</span>入场</h2>
+  <p class="sec-sub">入场的顺序是固定的：先有一波方向（持续或极端），再出现涨不动或跌不动，然后才看开盘价和前一根K线的位置。</p>
+  <h3>6.1 日线点</h3>
+  <blockquote>日线点是固定的，开盘价只有一个，前K上下也是固定的。<cite>2026-05-09</cite></blockquote>
+  <ul>
+    <li><b>参考只有两个：</b>当日开盘价；前一根日K的上下（作者有时指前K的开盘价和收盘价，有时指高低点，未统一）。阳线必在开盘价之上，阴线必在开盘价之下。</li>
+    <li><b>该做的点：</b>「涨不动回到开盘价，那就是该做的点，那就必须做」（2026-07-02）。做多的好点是开盘价之上、前日开盘收盘之上（2026-08-05，概括）。</li>
+    <li><b>入场顺序：</b>先有持续（小阴小阳、顶比顶低或底比底高后涨不动跌不动）或极端（大阴大阳暴涨暴跌后涨不动跌不动），「然后才是开盘价前K上下的参考」（2026-08-07，概括）。</li>
+    <li><b>进场时段：</b>夜盘开盘、早盘开盘、下午收盘；夜盘没有位置就等白盘。</li>
+    <li><b>不苛求：</b>「只要拐点附近进去就行了，不必苛求完美，粗糙的正确即可」（2026-08-05）。</li>
+  </ul>
+
+  <h3>6.2 强弱两种打法</h3>
+  <p>这条规则最早来自他在机构时的研究员口诀：「强直接干，弱跌不动买，涨不动卖」（2023-12-01）。后期展开为：</p>
+  <div class="tbl"><table>
+    <tr><th>状态</th><th>做法</th><th>原文依据</th></tr>
+    <tr><td><b>强势</b>（持续创新高新低、极端共振）</td><td>直接追，不等回调；开在前K之上就准备进场</td><td>「强势的行情，你就压根不能等回调」（2026-11-04）；「集合竞价出来，一看开在前K上了，就要准备123，进场了」（2026-11-08）</td></tr>
+    <tr><td><b>弱势</b></td><td>不追，等拐点的涨不动或跌不动；轻仓</td><td>弱势追单大概率失效、大概率止损（2026-07、2026-11，概括）</td></tr>
+    <tr><td><b>区间</b></td><td>不追突破，只做严格的日线点，没有好位置就放弃</td><td>「区间内没大方向 涨不动跌不动主动处理」（2026-01-25 清单）；区间里追突破「追一把突破就会砍一把」（概括）</td></tr>
+    <tr><td><b>贴水过大</b></td><td>不追空</td><td>接近贴水极端值「再追就不合适了」（2025-12-12）</td></tr>
+  </table></div>
+  <p>一致性要求每个该做的点都做：「放弃一个就有下一个，犹豫一次就有下一次」（2026-05-18）。拐点启动后若是极端行情，拐点附近有位置就继续进攻，每笔独立进出和防守，他称为「变速跑」。</p>
+
+  <h3>6.3 日线点判定清单 <span class="tag t-add">补充</span></h3>
+  <p>作者的定义分散在几十条短帖里，以下是本报告按他的顺序整理成的逐项清单，不是原文。以做多为例，做空全部反过来。</p>
+  <ul class="check">
+    <li>现货：近 3–5 个交易日现货价格底比底高，或已经停止下跌（以货为锚）</li>
+    <li>盘面一波方向：日线底比底高，或刚经历暴跌后出现跌不动（极端转向）</li>
+    <li>跌不动的确认：价格回落到前一波低点或贴水极端值附近，当根K线收盘没有创新低（夜盘出现、白盘没有破坏）</li>
+    <li>当日开盘价：开在前K收盘价之上，或回落到开盘价附近止住（「回到开盘价」）</li>
+    <li>前K上下：当前价在前一根日K的开盘价和收盘价之上；跌破前K下沿则放弃</li>
+    <li>强弱分档：强势直接按开盘价附近条件单进；弱势只在跌不动处挂单；区间里只做最贴近区间下沿的点</li>
+    <li>否决项：处于远离拐点的末端；换月最后几天；长假前一天；升贴水已接近反向极端</li>
+    <li>防守：防守位 = 进场K的前一根K线低点（第 7 节），算出 1R 并确认手数后再下条件单</li>
+  </ul>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2><span class="no">07</span>止损</h2>
+  <div class="grid3">
+    <div class="card"><span class="tag t-src">原文</span><b>K线防守底限</b><p>「进场前,进场K的前一K是防守底限，进场后走出来，进场K就是防守底限」（2025-11-16）。开盘前以前日K线上下为防守位，开盘价出来后再看开在哪里、防守在哪里。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>亏损单不过夜</b><p>「从来没有把亏损单拿过夜 即便做一波一波日线 但当天收盘之前如果不是赚钱的 必然走」（2026-11-14）。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>拐点损耗算成本</b><p>「在拐点试单的损耗不是亏损，那是正常成本，走出方向不在场才是亏损」（2024-09-21）。没有方向时，损耗要压到最低。</p></div>
+  </div>
+  <ul>
+    <li><b>进场前挂好：</b>「进场之前，止损在哪里，止损多少，挂好，准备好」（2022-04-18）。实在做不到止损，就在进场点上下直接挂止损条件单（2026-11-25，概括）。</li>
+    <li><b>止损要彻底：</b>止损后下一笔不敢做、心态受影响，就不算彻底；要把上一笔彻底忘掉（2025-10-26，概括）。</li>
+    <li><b>平仓多让几个点：</b>他引傅老师大豆的例子，说明平仓要敢超价成交，不要卡价（2026-07-11，概括）。</li>
+    <li><b>反对零止损平推：</b>早年炒单追求零止损、最多一两跳，后来认为「小亏小赚的交易模型，赚不着大钱」（概括）。</li>
+  </ul>
+
+  <h3>7.1 止损计算与 1R 仓位 <span class="tag t-add">补充</span></h3>
+  <p>作者没有公开单笔风险比例。以下按他的K线防守规则补一个固定风险的计算方法，不是原文。</p>
+  <div class="formula">止损价（多单）= 进场K前一根K线的最低价 − 2 跳（防扫）
+止损点数     = 进场价 − 止损价
+1R 金额      = 账户权益 × 单笔风险%      （建议 0.5%–1%）
+手数         = 权益 × 风险% ÷ (止损点数 × 合约乘数 + 单手往返费用及滑点)
+              结果向下取整；若 &lt; 1 手，放弃这个点
+
+例：权益 50 万，风险 1% = 5000 元；螺纹乘数 10 吨/手；
+    进场 3200，前K低点 3167，止损 3165 → 35 点
+    单手风险 = 35 × 10 + 约 10 元费用滑点 = 360 元
+    手数 = 5000 ÷ 360 ≈ 13.9 → 13 手
+    进场后K线收出且方向走出 → 防守上移到进场K低点；收盘仍浮亏 → 平仓（亏损单不过夜）</div>
+  <div class="warn"><span class="tag t-warn">警示</span>K线防守在大阴大阳之后会变得很宽：极端行情里前一根K线可能有几百点，按固定风险算出来的手数会很小。作者「强势必上车」「大行情大做」与此有冲突。可行的处理是：前K幅度超过近 20 日平均波幅 1.5 倍时，改用进场K或小时线结构做防守，或者只用半个 1R 上车；而不是放宽单笔风险。</div>
+  <div class="warn"><span class="tag t-warn">警示</span>止损观前后不一。2019-05-23 说「最重要不是止损，而是要先看好，是不是确定性」，2018 年也说止损「不是几个点的事情」；2022 年后则要求进场前挂好止损、亏损单不过夜。后者是可执行的版本，前者属于早年做产业大单时的说法。</div>
+</section>
+
+<!-- 8 -->
+<section id="s8">
+  <h2><span class="no">08</span>仓位与资金</h2>
+  <h3>8.1 大行情大做，小行情小做</h3>
+  <p>「市场强，自己也强，市场弱，也跟着弱」（2025-12-31）。弱势小做、控制回撤；强势大做；持续方向越久，利润就要越大。加仓的方式不是加在原单上，而是在拐点附近连续做几笔独立的进攻，每笔有自己的防守。他也提醒：「往往大胜之后才会大败」（2026-09-01，认同大卫·保罗的观点），连胜后仓位失控是破产主因。</p>
+
+  <h3>8.2 账户熔断规则</h3>
+  <blockquote>账户资金最大亏损4%，到了 4% 就要停机休整，4% 就是停机位。总亏损8%要出金一半，出金之后，以新的资金比例标准，最大止损停机线还是4%，总亏损8%，继续出金一半。赚钱的时候再把资金加回来，还是一样的比例。这样即便遇到再不顺的时候……年度也不可能出现总亏损超过20%。<cite>2026-08-24，他称为「以前参考基金风控管理标准」</cite></blockquote>
+  <p>作者还推荐过两条更早的规则：</p>
+  <ul>
+    <li>金刚兄的做法：「当月亏10%或者20%，总之是一个很清晰很具体的标准，然后到了位置，就不做了」（2018-10-26，他人规则，作者推荐）。作者自己管第一只基金时，50 万亏 20% 后按师父的规矩停止。</li>
+    <li>论坛老帖：「当日亏三笔当日不交易，当周亏三天当周不再交易，和老婆吵架没哄好当日不交易」（2023-05-06，作者推荐）；2025 年又转述旋风手类似的规则。</li>
+  </ul>
+  <h3>8.3 熔断规则表 <span class="tag t-add">补充</span></h3>
+  <p>原文没有说 4% 是按什么基准算（期初权益还是峰值）、停机多久、8% 是累计还是自峰值。以下是本报告的统一版本，不是原文。</p>
+  <div class="tbl"><table>
+    <tr><th>层级</th><th>触发</th><th>动作</th><th>恢复</th></tr>
+    <tr><td>单笔</td><td>触及K线防守位，或收盘仍浮亏</td><td>平仓</td><td>下一个日线点照常做</td></tr>
+    <tr><td>单日</td><td>当日连亏 3 笔</td><td>当日停止交易</td><td>次日</td></tr>
+    <tr><td>单周</td><td>当周亏损 3 天</td><td>当周停止交易，写周报</td><td>下周</td></tr>
+    <tr><td>停机线</td><td>交易资金自最近高点回撤 4%</td><td>停机休整（建议至少 5 个交易日），复盘是否违反规则</td><td>复盘完成后按原仓位恢复</td></tr>
+    <tr><td>出金线</td><td>交易资金自基准累计亏损 8%</td><td>出金一半，剩余资金作为新的基准，4% / 8% 重新计算</td><td>盈利恢复后按同比例把资金加回</td></tr>
+    <tr><td>月度</td><td>当月亏损 10%（激进可放到 20%）</td><td>当月停止</td><td>下月 1 日</td></tr>
+  </table></div>
+  <div class="formula">为什么年度不超过约 20%（按总资金计，出金部分不再参与交易）：
+第 1 轮亏 8% → 出金一半，交易资金剩 46%
+第 2 轮再亏 8% × 46% ≈ 3.7%
+第 3 轮再亏 ≈ 1.7% ……
+总亏损 ≈ 8% + 3.7% + 1.7% + 0.8% + … ≈ 14.7%，上限约 16%，加上跳空和滑点，作者给的 20% 是留了余量的上限</div>
+
+  <h3>8.4 不借钱、不配资</h3>
+  <ul>
+    <li>「这辈子都不可能借钱做投机的」（2018-08-20）。处在低谷需要的是止损防守，而不是放大杠杆（2024-04-08，概括）；倒下的大哥多是扩规模、透支信用、借钱加杠杆（2026-06，概括）。</li>
+    <li>先有收入、再谈心态：钱越少越要做确定的事，资金越充裕越等得起（2018–2019，概括）。</li>
+    <li>规模有安全边际：常规品种几十张没问题，几百上千张有风险；避开小品种，小品种重仓会被交仓单砸跌停出不来（2026-01-08、2026-06-14，概括）。</li>
+  </ul>
+  <div class="warn"><span class="tag t-warn">警示</span>作者 2024 年反复讲述黑马兄长「先干一半，得手再干一半，浮盈够 1 张加 1 张」、不要风控的满仓打法，以及运城交易员满仓滚仓「一波十倍以上，也常爆仓」的故事。这些是<b>他人的打法</b>，与他自己的 4% / 8% 风控线相互矛盾，不应照搬。</div>
+</section>
+
+<!-- 9 -->
+<section id="s9">
+  <h2><span class="no">09</span>持仓与出场</h2>
+  <blockquote>有一波方向支持 拐点附近的单子持仓 远离拐点不持仓，没有一波方向支持不持仓，区间内不持仓， 区间内暴涨暴跌主动走<cite>2026-01-25</cite></blockquote>
+  <h3>9.1 持仓三级</h3>
+  <p>2025-12-12 的原文是：没有一波方向支持的单子，涨不动要主动走；有一波方向的单子拿到拐点走；宏观极端驱动大行情，才拿到彻底转向。</p>
+  <div class="tbl"><table>
+    <tr><th>级别</th><th>原文</th><th>判定条件 <span class="tag t-add">补充</span></th><th>出场</th></tr>
+    <tr><td><b>一级：试单</b></td><td>无一波方向支持，涨不动主动走</td><td>日线还没有形成底比底高（顶比顶低），或处于区间内</td><td>当天不赚钱即走；有利润时出现第一次涨不动（多单）就走</td></tr>
+    <tr><td><b>二级：波段</b></td><td>有一波方向支持，拿到拐点</td><td>日线已有连续 3 天以上同向，且现货同向；位于拐点初期</td><td>出现反向拐点（多单遇到「能做空的拐点」）或跌破进场K防守</td></tr>
+    <tr><td><b>三级：大行情</b></td><td>宏观极端驱动，拿到彻底转向</td><td>第 4 节极端项 ≥ 2 且与宏观拐点同向（共振）</td><td>出现第 5 节的两种转向之一才走；中途只按日线防守，不因单日反向离场</td></tr>
+  </table></div>
+  <h3>9.2 出场与不持仓的情形</h3>
+  <ul>
+    <li><b>反向拐点出场：</b>「多单进去到能做空的拐点了出来。空单进去到能做多的拐点出来」（2024-07-20）。</li>
+    <li><b>快慢不同：</b>暴涨暴跌不要死拿，快行情快处理；持续转向的慢行情，拐点初期可以拿，远离拐点短处理（2026-07、2026-08，概括）。</li>
+    <li><b>远离拐点、末端不持仓：</b>「不要在末端做持仓」（2026-08-07）；鸡肋阶段只赚小钱。</li>
+    <li><b>区间不持仓：</b>区间内暴涨暴跌主动走。</li>
+    <li><b>换月不持仓：</b>换月最后几天有日线点照常做，「不要做持仓，保持小赚」即可（2026-11-25）。</li>
+    <li><b>长假前不持仓：</b>2025-04-29：「正常长假都是不持仓的，除非像去年十一那是给了快两个板的幅度，有大幅盈利保障，不然，五一，十一，春节，最好就别持仓了」。</li>
+    <li><b>以货为锚出场：</b>现货不涨了就处理仓位。</li>
+    <li><b>小行情不贪：</b>弱势小行情不要都想拿到转向，否则会浪费小行情的利润（2025-12-12）。</li>
+  </ul>
+  <div class="warn"><span class="tag t-warn">警示</span>「拿到拐点」和「宏观极端拿到彻底转向」都没有量化，事后看总能找到一个拐点。2026-05-28 他自己也提醒：会看宏观之后，最大的风险是觉得把握大，然后 all in 死扛。建议三级持仓也保留K线防守，不让「宏观看大」凌驾于止损之上。</div>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+  <h2><span class="no">10</span>选品种、计划与复盘</h2>
+  <div class="grid2">
+    <div class="card"><span class="tag t-src">原文</span><b>专注一个品种</b>
+      <p>「第一年，只会一个品种，别的啥都不看」（2022-08-17）。2022–2024 年他至少 8 次重复这一点，把品种比作根据地；也说过多品种的问题是这个品种赚一波、另一个品种亏回去（2023-03-29，概括）。订阅服务初期只做螺纹，理由是螺纹是相对独立的宏观品种，资金沉淀多。小品种「尽量去大江大湖」。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>条件单，远离盘面</b>
+      <p>「我看盘必乱」，「电脑上把条件单一挂，远离盘面，去忙正事儿，就这样拿住单子了」（均为 2023-03-29）。后期用快期手机版条件单，开盘抢单比手工快；他的检验标准是：进出场价格都能用条件单挂，说明进出场已经清晰到具体价格。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>进场前写计划</b>
+      <p>2022-04-18 最完整的一条：矛盾驱动 → 现货强弱 → 盘面 → 升贴水 → 交易计划 → 进场位置、筹码、防守位置；进场当天看开盘位置，直接进还是涨不动回到开盘价再进。后期每天开盘前半小时「一个人也开早会」，开盘前把前K上下准备好。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>周报复盘，有标准才复盘</b>
+      <p>周末花半小时到一小时做周报：一周方向、涨不动跌不动的拐点、进场点、止损位置。「如果没有清晰的一致性标准，那最好就别复盘」（2026-07-02）。交易日只备战和执行，不复盘；计划和持仓不说出来，不和任何人讨论行情。</p></div>
+  </div>
+  <h3>10.1 盘前计划模板 <span class="tag t-add">补充</span></h3>
+  <div class="formula">品种/合约：            一波方向：多 / 空 / 区间      阶段：拐点初期 / 持续 / 末端
+宏观定调（本月）：       极端项（价差/利润/库存/仓单/升贴水）：
+现货：昨日涨跌 __，近 5 日 底比底高？/ 顶比顶低？
+前K：开 __ 收 __ 高 __ 低 __        贴水当前 __，本波极端值 __
+计划：强势 → 开盘价附近条件单 __；弱势 → 跌不动/涨不动位置 __
+防守：__（进场K前一K）  止损点数 __  手数 = 权益×风险%÷(点数×乘数+费用) = __
+否决：换月？长假前？末端？账户是否触发熔断？
+收盘检查：浮亏 → 平；浮盈 → 防守上移到进场K</div>
+  <div class="warn"><span class="tag t-warn">警示</span>计划与复盘的态度前后反复：2021-02-18 主张学国家做年度总结和五年规划，2021-12-30 说「既不做总结也不做计划了」，2024-04-28 又说每天做日志，2025–2026 年坚持周报但反对「写笔记感动自己」。最终版本是：<b>有标准的周报 + 每日盘前计划</b>，按此执行即可。</div>
+</section>
+
+<!-- 11 -->
+<section id="s11">
+  <h2><span class="no">11</span>心态与纪律</h2>
+  <div class="grid2">
+    <div class="card"><span class="tag t-src">原文</span><b>一致性是第一关键词</b><p>「你的第一步 是咬牙做到一致性 方向拐点守好 拐点有位置 必动手」（2025-02-21）。一致性不只是进出场，也包括宏观判断和极端矛盾判断（2024-04-30，概括）。2024 年后一致性相关的帖子有近 300 条。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>神勇</b><p>取自解州关帝庙崇宁殿的匾额。具体含义是：敢在场、敢放弃主观、敢拿到反向拐点、试单不如预期后再给位置还敢做（2025–2026，概括）。2024 年后约 137 条提到。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>规避而不是对抗</b><p>不看钱：电脑看盘、手机下单分开，「账户里的只是筹码，不能当成钱」（2025-02-11）。不对自己的人性期待太高，不设太挑战人性的目标；学习的本质是平静，用力过猛必有内耗。</p></div>
+    <div class="card"><span class="tag t-src">原文</span><b>好心态来自赚钱</b><p>打坐、站桩、冥想都不是核心，保持好交易状态最核心的还是持仓有利润（2025-11-27，概括）。早年他也说过类似的话：先吃饱饭才有心态。</p></div>
+  </div>
+  <ul>
+    <li><b>活在当下：</b>每笔独立，不因上一笔止损就等等看，不因上一波没做好就降仓位；「哪有看着后视镜往前走的啊」（2025-01-02）。</li>
+    <li><b>以戒为师：</b>到了必须做，不再研究分析犹豫；认知到位后就停止研究，剩下的是提高执行力（2025-12-29，概括）。</li>
+    <li><b>不迷信任何人：</b>包括他本人，「不用看任何人的观点，包括我的」（2025-10-23）。</li>
+    <li><b>身体第一：</b>极端压力下动作会变形，先锻炼身体、作息健康。</li>
+  </ul>
+  <div class="note">「实事求是」出现在 271 条里，「道友」出现在 393 条里，多数是语气用词。真正可执行的心态规则其实只有两条：<b>每个该做的点都做</b>（一致性），<b>不如预期就处理</b>（止损）。其余属于话语风格。</div>
+</section>
+
+<!-- 12 -->
+<section id="s12">
+  <h2><span class="no">12</span>方法演变</h2>
+  <p class="sec-sub">作者自述的入行路径：产业研究员（2010 年写棉花报告）→ 炒单 → 动量、波段 → 趋势 → 产业基本面 → 现货贸易（2018–2020）→ 宏观极端（2021 后）。在能看到的 2018-03 之后的帖子里，可以分出 4 个阶段。</p>
+  <div class="tbl"><table>
+    <tr><th>阶段</th><th>重心</th><th>代表说法</th><th>可执行程度</th></tr>
+    <tr><td><b>① 2018–2019</b><br>产业基本面</td><td>「大机会」「极端不合理」，期现价差、利润、库存三项指标；盈亏比的语言；办「大机会发现中心」</td><td>「专做极端不合理时候的机会」（2018-04-16）</td><td>中：指标清楚，进出场几乎没有</td></tr>
+    <tr><td><b>② 2019–2021</b><br>现货贸易</td><td>生姜、苹果、大蒜囤货，「货的逻辑」，巡库存、调研种植意向、看到货量和走货快慢</td><td>常规到货 500 车，哪天到 800 车又走不动，价格必崩（2019-12-02，概括）</td><td>低：现货经验，难以复制到期货</td></tr>
+    <tr><td><b>③ 2021–2023</b><br>宏观极端</td><td>宏观 = 中央政策与赤字；大量毛选、「实事求是」「客观规律」话语；放弃结构性和配置机会</td><td>「研究个甚的宏观，中央说啥，听啥就完了」（2021-12-16，节选）</td><td>低：以理念和归因为主</td></tr>
+    <tr><td><b>④ 2023–2024</b><br>落地</td><td>方向、拐点、在场、一致性、以货为锚，专注一个品种（螺纹）</td><td>「强直接干，弱跌不动买，涨不动卖」（2023-12-01）</td><td>中</td></tr>
+  </table></div>
+  <div class="note">2024-05 之后可以看作第五个阶段（来自第二段提取）：2024 年以回忆故事和「一致性、神勇、以货为锚」理念为主；2025 年结合螺纹的仓单、贴水数据做实证；2025-12 以后形成口诀化清单（一波日线方向、日线点、开盘价、前K上下），2026 年高频重复「固定下来」，并出现整段原文重发（例如 2026-07-15 与 2026-08-05）。这一阶段的可执行程度最高，也是第 5–9 节的主要来源。</div>
+</section>
+
+<!-- 13 -->
+<section id="s13">
+  <h2><span class="no">13</span>典型案例</h2>
+  <p class="sec-sub">以下均为作者自述，具体点位多在图片里。</p>
+  <div class="tbl"><table>
+    <tr><th>时间 / 品种</th><th>经过</th><th>对应的规则</th></tr>
+    <tr><td>2010 棉花</td><td>现货折交割品约 3 万、盘面 2 万，作者写调研报告；兄长账户从七十多万做到平仓四千三百多万（2023-03-29 自述）</td><td>期现价差极端</td></tr>
+    <tr><td>2013–2014 螺纹</td><td>一张螺纹做 18 个月单边（推测为做空）；宏观收缩、产能过剩、黑色库存堆积；条件单远离盘面；换月一次平仓一次</td><td>宏观 + 产业共振；远离盘面；换月平仓</td></tr>
+    <tr><td>2013 日内波段（反例）</td><td>30 多万账户几天日赚七八万，后来亏回；他归因于赶上单边，「不能把单边行情和运气当成能力了」（2018-12-29）</td><td>大势大于个人能力</td></tr>
+    <tr><td>2018 锌</td><td>库存从约 15 万吨升到 30 万、39 万、40 万吨</td><td>库存消费比极端</td></tr>
+    <tr><td>2018 棉花不做空</td><td>新疆测产确认丰收，但不是当时的龙头、盈亏比不是最佳，所以不做</td><td>选龙头，选空间大的</td></tr>
+    <tr><td>2019 生姜现货</td><td>巡主产区库存、调研种植意向、比同比价格和库存后，囤一千多吨、五百多万；预期基本兑现，但出口受阻、出货被压价；他自评「投入的有点过于大了」</td><td>货的逻辑；现货没有杠杆也会因投入过大受伤</td></tr>
+    <tr><td>2023 螺纹全年</td><td>春天仓单极端驱动下行（中间止损多次仍坚持）；6 月仓单矛盾消化、亏损极端、现货拐点反转上行；10 月底亏损极端 + 赤字调整共振；12 月亏损极端上行但无共振</td><td>极端清单 + 宏观共振 + 试单损耗算成本</td></tr>
+    <tr><td>2024-09-24 螺纹</td><td>宏观驱动但仓单极端多且边涨边增，拉涨约一周，节后暴跌</td><td>不共振不做大</td></tr>
+    <tr><td>2025-07 螺纹</td><td>6 月一个月只试单两三次，未走出；7 月反内卷共振，「行情从开始做到结束」；7 月底盘面大跌但贴水太大不追空；第二波现货只到 3480、前高 3490，顶比顶低，出场</td><td>在场；贴水大不追空；以现货顶底定出场</td></tr>
+    <tr><td>2025-12 螺纹</td><td>一周三次贴水极端，200 跌不动、221 继续下行，极端值定在 220 附近；试多单无方向支持，涨不动主动走</td><td>动态测量极端值；持仓三级</td></tr>
+    <tr><td>2026-05 螺纹</td><td>持续转向后的第一个日线点，现货只跌 10 元、盘面超跌 30 元，不追，等跌不动回来的点；强调第一、二、三个点都要做</td><td>以货为锚；一致性</td></tr>
+  </table></div>
+  <div class="warn"><span class="tag t-warn">警示</span>第 4、12 节提到的「傅海棠大蒜案例」（2019-11-24，包括「物极必反不是概率」）、2020-12-27 的「老交易员回信」（「30% 交易系统 + 30% 风控系统 + 40% 自我管理」）、2020-03-11 转贴的「毛主席十大军事原则」都是<b>转引他人内容</b>，作者只是表示认同或未加评论，本报告不把它们当作作者原创。黑马兄长、运城交易员、旋风手、Chinaaj 等人的打法也一样。</div>
+</section>
+
+<!-- 14 -->
+<section id="s14">
+  <h2><span class="no">14</span>七位作者对照</h2>
+  <div class="tbl"><table>
+    <tr><th></th><th>雙耀投资</th><th>期货之道</th><th>交易律行</th><th>陕西小雨</th><th>期货诸葛</th><th>K线图表交易者</th><th>在下古浪（本报告）</th></tr>
+    <tr><td>核心工具</td><td>自创 B1–B5 / S1–S5 结构</td><td>裸K + 周期与品种匹配</td><td>多周期 + 布林带 + 一买二买</td><td>看大做小 + 假摔 + 回踩结构</td><td>持仓量增减 + 日线 5/10/30/60 均线</td><td>关键位突破 + 天量天价 + 斐波那契时间节点</td><td>极端不合理三指标 + 宏观赤字 + 现货锚 + 日线点</td></tr>
+    <tr><td>大盘判断</td><td>文华指数结构进度</td><td>不强调</td><td>文华指数日周月 + 原油美元</td><td>文华指数 + 「市场氛围」</td><td>外盘联动；后期看商品指数和板块</td><td>文华指数当「大盘」，只做与它同步的品种</td><td>不看指数，看中央的钱（会议定调、赤字率）</td></tr>
+    <tr><td>入场</td><td>拐点布局、滚动吸筹</td><td>底部蓄力启动点</td><td>一买、二买、假摔，5 分钟极小止损</td><td>四标准，分时或 5 分钟，晚一根K线</td><td>反弹到均线挂单做空、区间挂单，不追</td><td>突破跟进或回踩确认；5 分钟或分时信号；「该涨不涨」反向</td><td>涨不动 / 跌不动拐点 + 开盘价、前K上下；强势直接追，弱势等拐点</td></tr>
+    <tr><td>止损</td><td>保本止损</td><td>启动低点</td><td>1%–2% 本金，几个点</td><td>5–7 个点，分批止损，三层止损</td><td>2–20 个点，日内 + 趋势两档</td><td>「很小」，案例 5 点；当天无浮盈即平；无比例规则</td><td>进场K前一K为底限，走出后移到进场K；亏损单不过夜</td></tr>
+    <tr><td>仓位</td><td>轻仓长线、锁仓</td><td>多品种、每品种 5%–10%</td><td>3 品种各约 30%，快加仓和慢加仓</td><td>以损定量，首仓轻、确认加</td><td>轻仓试单，用利润加仓；无比例规则</td><td>资金三分、两个品种就够；热点时重仓；期权替代期货</td><td>大行情大做；账户 4% 停机、8% 出金一半；无单笔比例规则</td></tr>
+    <tr><td>出场</td><td>「抵达」就减持</td><td>固定 5R 或预期点位</td><td>1 小时中轨移动止损，主动加被动</td><td>高位减一大半，上移止盈线，不吃鱼尾</td><td>日内固定点数、均线目标、减仓上行就走</td><td>目标价 / 时间节点止盈；突破不加速就走；小级别走坏离场</td><td>反向拐点出场；持仓三级；末端、区间、换月、长假前不持仓</td></tr>
+    <tr><td>持仓周期</td><td>数周到数月</td><td>波段到长线</td><td>数天到数周</td><td>以短线和小波段为主，周线确定后才拿长</td><td>日内为底，尾盘确认后升级为隔夜或波段</td><td>5 分钟短线到日线波段，大单拿一到两个月</td><td>日线波段，一两天到三个多月</td></tr>
+    <tr><td>可验证性</td><td>低</td><td>中</td><td>中高</td><td>中（规则清楚，核心定义缺失）</td><td>2014 年中高（点位齐全），2021 年后低</td><td>低（目标价算法、超买超卖指标未公开，大量信息在图中）</td><td>中低（规则口诀化且固定，但现货数据、点位多在图和付费内容里，案例均为事后归因）</td></tr>
+  </table></div>
+  <div class="note">在下古浪是七位里唯一以<b>现货和基本面极端</b>（期现价差、利润、库存、仓单、升贴水）作为主判据的，也是唯一把<b>宏观政策（赤字率）</b>当作仓位开关的；其余六位基本都是纯技术或以文华指数代替大盘。他的技术部分极简：只有开盘价、前K上下、涨不动跌不动和顶底比较。弱点是没有单笔风险比例，现货数据不公开。可以把他的「极端项监控 + 持仓三级」与陕西小雨的「以损定量」、交易律行的多周期止损组合使用。</div>
+</section>
+
+<!-- 15 -->
+<section id="s15">
+  <h2><span class="no">15</span>批判性审视</h2>
+  <div class="grid2">
+    <div class="card"><span class="tag t-warn">警示</span><b>1. 自相矛盾</b>
+      <ul>
+        <li>2018-08-20 说钱少「越得做确定性的事情」，2021-12-04 又说「不要老算确定性，那个有点概率论」。</li>
+        <li>2018 年大力倡导产业调研，2021-12-16 说「研究个甚的宏观」，中央说啥听啥。</li>
+        <li>自称宏观极端交易员，2024-04-28 又说基本面和技术面「这两块我其实也都不太懂」（多半是谦辞）。</li>
+        <li>「看大做小」（2026-05-26）与「看的太大，做的太小，做着做着就乱了」（2026-05-19）。</li>
+        <li>嘲讽「会空仓是祖师爷」，又说区间里没有好位置就放弃、休息也可以。</li>
+        <li>2025-12-31「做多之前有涨不动」疑似笔误（见第 5.2 节）。</li>
+      </ul></div>
+    <div class="card"><span class="tag t-warn">警示</span><b>2. 2024 年后内容性质变化</b>
+      <p>2024–2026 年发了 9337 条，占全部的 82%，是此前每年的十倍以上。平均字数从 2022–2023 年的约 580 降到约 320，内容大量是口诀重复、整段重发、借社会新闻讲止损、以及订阅服务的说明（盘前日报、周报、周会、直播课）。方法论密度明显下降，同一句话常出现几十次，<b>帖子数量不能当作观点权重</b>。</p></div>
+    <div class="card"><span class="tag t-warn">警示</span><b>3. 营销与组织</b>
+      <p>2018 年办「大机会发现中心」（半年一期，2000 元门槛，之后自定付费「可两千，可两万」），之后有知识星球、道友组织、2022 线上讲堂、2023 宏观大讲堂，2025 年起是微博 V+ 订阅（初期只有螺纹）。他长期为交易之家课程和复盘软件引流，同时自称「从来没搞过高门槛」（2023-03-18）、不推荐产品。2025 年说「不用看任何人的观点，包括我的」，与付费日报并存。</p></div>
+    <div class="card"><span class="tag t-warn">警示</span><b>4. 业绩自述无法核实</b>
+      <p>2010 年兄长账户七十多万到四千多万、基金经理「算是年年盈利」、比赛名次、「这两年的大机会我都有持仓」「居然又打了一个100%胜率」等，都没有对账单或第三方记录。他也说过自己团队、期现公司都失败了，自称「还在山脚下」（2025-11-19，概括）。第 4.3 和第 13 节的共振案例全部是事后归因。</p></div>
+    <div class="card"><span class="tag t-warn">警示</span><b>5. 转引内容</b>
+      <p>傅海棠大蒜案例（2019-11-24）、老交易员回信（2020-12-27）、毛主席十大军事原则（2020-03-11）都是转引；金刚兄、黑马兄长、旋风手、利弗莫尔等的规则是转述。本报告已逐项标注，避免算作作者原创。</p></div>
+    <div class="card"><span class="tag t-warn">警示</span><b>6. 覆盖范围与取样</b>
+      <p>只覆盖 2018-03 以后，约 2800 条更早的帖子拿不到，而作者讲的关键交易（2010 棉花、2013 螺纹）都在这之前，只能看他的回忆。方法论来自按关键词密度筛出的 431 条，可能漏掉关键词少、但信息量大的帖子，也会放大口诀式重复帖的比重。3577 条带图，图里的现货走势和贴水数据没有纳入。</p></div>
+  </div>
+  <div class="key">综合判断：这套体系最有价值的是<b>两头</b>——上游的「极端项监控 + 宏观共振」决定做多大，下游的「日线点 + K线防守 + 亏损单不过夜 + 持仓三级 + 账户熔断」决定怎么做。中间的「宏观拐点」解读主观性很强，最好只当仓位开关。</div>
+</section>
+
+<!-- 16 -->
+<section id="s16">
+  <h2><span class="no">16</span>落地路线（建议）</h2>
+  <div class="tbl"><table>
+    <tr><th>阶段</th><th>目标</th><th>产出</th></tr>
+    <tr><td>第 1–2 周</td><td>选一个品种（建议螺纹或另一个资金沉淀大的品种），按第 4.2 节建立基差、利润、库存消费比、仓单的历史序列，算出 3–5 年同季节分位</td><td>一张周度极端监控表，能回答「现在有几项极端」</td></tr>
+    <tr><td>第 3–4 周</td><td>把第 6.3 节的日线点清单和第 9.1 节的三级持仓写成一页规则；规定「前K上下」用开收盘价还是高低点</td><td>任何人照着判断都能得到相同结果的规则页</td></tr>
+    <tr><td>第 5–8 周</td><td>在该品种近 3 年日线上逐日回放，标注全部日线点和K线防守位，按第 7.1 节公式算 1R 结果</td><td>日线点胜率、平均盈亏比、亏损单不过夜规则对结果的影响</td></tr>
+    <tr><td>第 9–10 周</td><td>把极端项数和宏观定调作为过滤条件叠加到回放结果上，检查「共振时做大」是否真的提高期望值</td><td>有无过滤两组结果对比</td></tr>
+    <tr><td>第 11–20 周</td><td>小资金实盘：单笔风险 0.5%，执行第 8.3 节熔断表；每天写第 10.1 节盘前计划，周末写周报</td><td>至少 40 笔交易，计划执行率 ≥ 90%，熔断规则零违反</td></tr>
+    <tr><td>之后</td><td>期望值为正时再引入「大行情大做」：极端项 ≥ 2 且共振时单笔风险提到 1%，连续独立进攻不超过 3 笔</td><td>分档仓位前后的回撤对比，年度回撤控制在 20% 以内</td></tr>
+  </table></div>
+  <div class="key">作者最常说的落地要求是：「最终交易要落地实践，总得具体到进场、出场，止损止盈啊」（2026-05-23）。他也说过体系「不完美，但够用了」（2026-04-17）。照搬之前，最重要的是把口诀变成能回测的规则。</div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <p>资料来源：微博 @在下古浪（UID 2946231985）公开微博 11404 条（2018-03-01 ~ 2026-11-30；账号资料显示 14233 条，微博网页接口翻到第 598 页后不再返回下一页，2018-03 以前的内容无法获取）。方法论提取基于按关键词密度筛出的 431 条（约 16 万字），引文均在全量语料中按原文片段检索并标注日期；未能逐字核对的内容改为概括，不加引号。标注「补充」的部分（监控表、日线点清单、1R 公式、熔断规则表、持仓三级判定条件、计划模板、落地路线）为本报告补全，不是作者原文；数据渠道为行业常见做法，需自行确认可得性。</p>
+    <p>本文仅供学习研究，不构成任何投资建议。作者的收益和业绩均为自述，未经核实。期货采用保证金交易，有杠杆，可能损失全部本金甚至更多。合约规格、保证金和交易规则以交易所最新公告为准。</p>
+  </div>
+</footer>
+</body>
+</html>
